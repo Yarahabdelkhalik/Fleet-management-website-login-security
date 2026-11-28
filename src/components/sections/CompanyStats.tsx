@@ -17,10 +17,16 @@ function DynamicCountUp({
   delaySeconds?: number;
 }) {
   const prefersReducedMotion = useReducedMotion();
-  const [displayValue, setDisplayValue] = useState<number>(
-    prefersReducedMotion ? target : 0
-  );
-  const [settled, setSettled] = useState<boolean>(Boolean(prefersReducedMotion));
+  // Defer reduced-motion branching until after mount so SSR and initial hydration HTML match.
+  const [hasMounted, setHasMounted] = useState(false);
+  const [displayValue, setDisplayValue] = useState<number>(0);
+  const [settled, setSettled] = useState<boolean>(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  const isReducedMotion = hasMounted && Boolean(prefersReducedMotion);
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -57,7 +63,7 @@ function DynamicCountUp({
     <span
       dir="ltr"
       className={`inline-flex items-baseline tabular-nums transition-transform duration-500 ease-out ${
-        active || prefersReducedMotion
+        active || isReducedMotion
           ? "translate-y-0 opacity-100"
           : "translate-y-3 opacity-0"
       }`}

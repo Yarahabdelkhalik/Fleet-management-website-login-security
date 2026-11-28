@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Rubik, Anton, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { AuthProvider } from "@/providers/AuthProvider";
+import { SubscriptionProvider } from "@/providers/SubscriptionProvider";
 
 const rubik = Rubik({
   subsets: ["latin", "arabic"],
@@ -98,7 +100,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body>
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <SubscriptionProvider>{children}</SubscriptionProvider>
+          </AuthProvider>
+        </LanguageProvider>
         {/* Non-blocking JS capability marker at end of body to prevent render-blocking head execution */}
         <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
       </body>
