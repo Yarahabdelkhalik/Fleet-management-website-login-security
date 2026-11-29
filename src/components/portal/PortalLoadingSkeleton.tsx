@@ -55,14 +55,14 @@ export default function PortalLoadingSkeleton({
           {Array.from({ length: 8 }).map((_, idx) => (
             <div
               key={idx}
-              className="flex min-h-[300px] animate-pulse flex-col justify-between rounded-[24px] border border-line bg-offwhite p-7"
+              className="flex min-h-[260px] animate-pulse flex-col justify-between rounded-[24px] border border-line bg-offwhite p-6"
             >
-              <div className="space-y-3.5">
-                <div className="h-6 w-3/4 rounded-md bg-navy/10" />
-                <div className="h-4 w-full rounded-md bg-navy/[0.06]" />
-                <div className="h-4 w-5/6 rounded-md bg-navy/[0.06]" />
+              <div className="flex items-center justify-between gap-3">
+                <div className="h-[68px] w-[68px] rounded-2xl bg-navy/10" />
+                <div className="h-7 w-24 rounded-full bg-navy/[0.08]" />
               </div>
-              <div className="h-12 w-36 rounded-full bg-navy/10" />
+              <div className="mx-auto my-5 h-6 w-3/4 rounded-md bg-navy/10" />
+              <div className="mx-auto h-11 w-36 rounded-full bg-navy/10" />
             </div>
           ))}
         </div>

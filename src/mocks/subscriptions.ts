@@ -27,24 +27,24 @@ function buildEntitlements(activeIds: ReadonlySet<ServiceId>): SubscriptionEntit
   }));
 }
 
-const ALL_SERVICE_IDS = new Set<ServiceId>(SERVICE_CATALOG.map((service) => service.id));
-const DEMO_ACTIVE_SERVICE_IDS = new Set<ServiceId>(["gps", "fuel", "driver", "cameras"]);
+const SUBSCRIBED_SERVICE_IDS = new Set<ServiceId>(["gps", "fuel"]);
+const UNSUBSCRIBED_SERVICE_IDS = new Set<ServiceId>();
 
 /**
  * Predefined per-user subscription entitlements:
- * - usr_001 (admin): All 8 services active
- * - usr_002 (demo):  Only gps, fuel, driver, and cameras active; remaining 4 locked
+ * - usr_001 (admin@awafleet.com): Subscribed to Real-Time GPS Tracking & Intelligent Fuel Monitoring
+ * - usr_002 (demo@awafleet.com):  Not subscribed to either available service
  */
 export const MOCK_SUBSCRIPTIONS: Readonly<Record<string, UserSubscription>> = {
   usr_001: {
     userId: "usr_001",
-    plan: "Enterprise Full Suite",
-    subscriptions: buildEntitlements(ALL_SERVICE_IDS),
+    plan: "Subscribed Plan",
+    subscriptions: buildEntitlements(SUBSCRIBED_SERVICE_IDS),
   },
   usr_002: {
     userId: "usr_002",
-    plan: "Core Operations",
-    subscriptions: buildEntitlements(DEMO_ACTIVE_SERVICE_IDS),
+    plan: "Unsubscribed",
+    subscriptions: buildEntitlements(UNSUBSCRIBED_SERVICE_IDS),
   },
 };
 

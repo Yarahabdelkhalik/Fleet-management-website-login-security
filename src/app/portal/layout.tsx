@@ -1,21 +1,28 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import PortalLoadingSkeleton from "@/components/portal/PortalLoadingSkeleton";
 import Navbar from "@/components/sections/Navbar";
 import { ROUTES } from "@/config/routes";
+import { getSafeRedirectPath } from "@/lib/security";
 import { useAuth } from "@/providers/AuthProvider";
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.replace(ROUTES.LOGIN);
+      const safeNext = getSafeRedirectPath(pathname, ROUTES.PORTAL);
+      const loginTarget =
+        safeNext && safeNext !== ROUTES.PORTAL
+          ? `${ROUTES.LOGIN}?next=${encodeURIComponent(safeNext)}`
+          : ROUTES.LOGIN;
+      router.replace(loginTarget);
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, isLoading, pathname, router]);
 
   if (isLoading || !isAuthenticated) {
     return <PortalLoadingSkeleton variant="fullscreen" />;

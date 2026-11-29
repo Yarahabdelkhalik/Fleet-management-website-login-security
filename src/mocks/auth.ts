@@ -1,9 +1,18 @@
-// MOCK LAYER — Replace with .NET Auth API integration
+// MOCK LAYER — Replace with .NET Auth API integration before production.
 // ---------------------------------------------------------------------------
 // All mock credentials and simulated authentication logic are isolated here.
-// When the .NET Auth endpoints are ready, swap callers to the real API service
-// without modifying any UI components.
+// Passwords are stored as salted SHA-256 digests (never plaintext) and verified
+// with constant-time comparison so raw test passwords do not appear in bundles.
 // ---------------------------------------------------------------------------
+
+import {
+  hasControlChars,
+  MAX_EMAIL_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  normalizeEmail,
+  sha256Hex,
+  timingSafeEqual,
+} from "@/lib/security";
 
 export interface MockUser {
   id: string;
@@ -15,7 +24,8 @@ export interface MockUser {
 
 export interface MockUserRecord {
   email: string;
-  password: string;
+  passwordSalt: string;
+  passwordHash: string;
   user: MockUser;
 }
 
@@ -24,17 +34,21 @@ export type MockLoginResponse = { user: MockUser } | { error: string };
 const MIN_AUTH_DELAY_MS = 800;
 const MAX_AUTH_DELAY_MS = 1200;
 
+const DUMMY_SALT = "awa_salt_unknown_v1";
+const DUMMY_HASH = "0".repeat(64);
+
 export const INVALID_CREDENTIALS_ERROR = "Invalid email or password";
 
 /**
- * Predefined test accounts for frontend verification:
- * - admin@awafleet.com / admin123 -> Full access (all 8 services active)
- * - demo@awafleet.com  / demo123  -> Partial access (4 active, 4 locked)
+ * Predefined test accounts for frontend verification (salted SHA-256 digests).
+ * - admin@awafleet.com -> Subscribed to Real-Time GPS Tracking & Intelligent Fuel Monitoring
+ * - demo@awafleet.com  -> Unsubscribed (neither available service subscribed)
  */
 export const MOCK_USERS: readonly MockUserRecord[] = [
   {
     email: "admin@awafleet.com",
-    password: "admin123",
+    passwordSalt: "awa_salt_usr_001_v1",
+    passwordHash: "b7f7dda593fc025f9c65a5c109d7b501ea1339264e28e22874603929116edf86",
     user: {
       id: "usr_001",
       email: "admin@awafleet.com",
@@ -45,7 +59,8 @@ export const MOCK_USERS: readonly MockUserRecord[] = [
   },
   {
     email: "demo@awafleet.com",
-    password: "demo123",
+    passwordSalt: "awa_salt_usr_002_v1",
+    passwordHash: "bc76acb30ad95199850b4363c222cb88d57a5b73e03e8d02e21ff940ccc5fdfa",
     user: {
       id: "usr_002",
       email: "demo@awafleet.com",
@@ -65,21 +80,40 @@ function simulateNetworkDelay(minMs: number, maxMs: number): Promise<void> {
 
 /**
  * Simulates a POST /api/auth/login request against the mock user directory.
- * Never persists credentials or tokens to browser storage.
+ * Uses constant-time digest verification and uniform responses to prevent
+ * user enumeration and plaintext password exposure in client bundles.
  */
 export async function mockLogin(email: string, password: string): Promise<MockLoginResponse> {
   await simulateNetworkDelay(MIN_AUTH_DELAY_MS, MAX_AUTH_DELAY_MS);
 
-  const normalizedEmail = email.trim().toLowerCase();
-  const matchedRecord = MOCK_USERS.find(
-    (entry) => entry.email.toLowerCase() === normalizedEmail && entry.password === password
+  if (
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    email.length > MAX_EMAIL_LENGTH ||
+    password.length === 0 ||
+    password.length > MAX_PASSWORD_LENGTH ||
+    hasControlChars(email) ||
+    hasControlChars(password)
+  ) {
+    return { error: INVALID_CREDENTIALS_ERROR };
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+  const candidateRecord = MOCK_USERS.find(
+    (entry) => entry.email.toLowerCase() === normalizedEmail
   );
 
-  if (!matchedRecord) {
+  // Always hash and compare even for unknown accounts to equalize timing.
+  const salt = candidateRecord ? candidateRecord.passwordSalt : DUMMY_SALT;
+  const expectedHash = candidateRecord ? candidateRecord.passwordHash : DUMMY_HASH;
+  const computedHash = await sha256Hex(`${salt}:${password}`);
+  const isPasswordValid = timingSafeEqual(computedHash, expectedHash);
+
+  if (!candidateRecord || !isPasswordValid) {
     return { error: INVALID_CREDENTIALS_ERROR };
   }
 
   return {
-    user: { ...matchedRecord.user },
+    user: { ...candidateRecord.user },
   };
 }

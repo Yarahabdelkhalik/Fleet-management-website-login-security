@@ -30,6 +30,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install GPS module dependencies
+        run: npm --prefix GPS ci
+
+      - name: Build GPS module
+        run: npm run build:gps
+
       - name: Build static export
         run: npm run build
         env:

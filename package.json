@@ -3,10 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/ensure-gps.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/ensure-gps.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "install:gps": "npm --prefix GPS install",
+    "build:gps": "npm --prefix GPS run build",
+    "dev:gps": "npm --prefix GPS run dev",
+    "setup:gps": "npm --prefix GPS install && npm --prefix GPS run build"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
