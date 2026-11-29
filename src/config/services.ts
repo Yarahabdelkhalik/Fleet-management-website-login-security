@@ -32,6 +32,8 @@ export interface ServiceDefinition {
   brandColor: string;
   /** Human-readable brand color token name. */
   brandColorName: string;
+  /** Whether the service is currently available in the portal. */
+  isAvailable: boolean;
 }
 
 export interface ResolvedService extends ServiceDefinition {
@@ -53,6 +55,7 @@ export const SERVICE_CATALOG: readonly ServiceDefinition[] = [
     route: ROUTES.SERVICE("gps-tracking"),
     brandColor: "#14213D",
     brandColorName: "Midnight Navy",
+    isAvailable: true,
   },
   {
     id: "maintenance",
@@ -64,6 +67,7 @@ export const SERVICE_CATALOG: readonly ServiceDefinition[] = [
     route: ROUTES.SERVICE("predictive-maintenance"),
     brandColor: "#283A88",
     brandColorName: "Royal Indigo",
+    isAvailable: false,
   },
   {
     id: "fuel",
@@ -75,6 +79,7 @@ export const SERVICE_CATALOG: readonly ServiceDefinition[] = [
     route: ROUTES.SERVICE("fuel-monitoring"),
     brandColor: "#2A7EBD",
     brandColorName: "Corporate Blue",
+    isAvailable: true,
   },
   {
     id: "driver",
@@ -86,6 +91,7 @@ export const SERVICE_CATALOG: readonly ServiceDefinition[] = [
     route: ROUTES.SERVICE("driver-behavior"),
     brandColor: "#329BCF",
     brandColorName: "Sky Blue",
+    isAvailable: false,
   },
   {
     id: "documents",
@@ -97,6 +103,7 @@ export const SERVICE_CATALOG: readonly ServiceDefinition[] = [
     route: ROUTES.SERVICE("insurance-licensing"),
     brandColor: "#8493A5",
     brandColorName: "Slate Gray",
+    isAvailable: false,
   },
   {
     id: "cargo",
@@ -108,6 +115,7 @@ export const SERVICE_CATALOG: readonly ServiceDefinition[] = [
     route: ROUTES.SERVICE("cargo-cold-chain"),
     brandColor: "#48B0B8",
     brandColorName: "Deep Turquoise",
+    isAvailable: false,
   },
   {
     id: "ai-assistant",
@@ -119,6 +127,7 @@ export const SERVICE_CATALOG: readonly ServiceDefinition[] = [
     route: ROUTES.SERVICE("ai-chatbot"),
     brandColor: "#65C2C8",
     brandColorName: "Turquoise",
+    isAvailable: false,
   },
   {
     id: "cameras",
@@ -130,6 +139,7 @@ export const SERVICE_CATALOG: readonly ServiceDefinition[] = [
     route: ROUTES.SERVICE("camera-surveillance"),
     brandColor: "#7FC4A5",
     brandColorName: "Mint Green",
+    isAvailable: false,
   },
 ] as const;
 
@@ -164,6 +174,8 @@ export function mergeServicesWithEntitlements(
 
   return SERVICE_CATALOG.map((service) => ({
     ...service,
-    isSubscribed: Boolean(activeLookup.get(service.id) ?? activeLookup.get(service.slug) ?? false),
+    isSubscribed:
+      service.isAvailable &&
+      Boolean(activeLookup.get(service.id) ?? activeLookup.get(service.slug) ?? false),
   }));
 }

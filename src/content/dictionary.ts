@@ -625,6 +625,12 @@ const en = {
     backToServices: "Back to Services",
     loadingService: "Loading service module…",
     activePlanLabel: "Current Plan",
+    fullscreen: "Fullscreen",
+    exitFullscreen: "Exit Fullscreen",
+    gpsNotBuiltTitle: "GPS Module Needs a One-Time Build",
+    gpsNotBuiltDesc:
+      "Run the command below from the project root to build the GPS module into the portal, then click Retry.",
+    retry: "Retry",
   },
 };
 
@@ -1252,6 +1258,12 @@ const ar: Dictionary = {
     backToServices: "العودة إلى الخدمات",
     loadingService: "جارٍ تحميل الخدمة…",
     activePlanLabel: "الباقة الحالية",
+    fullscreen: "ملء الشاشة",
+    exitFullscreen: "إنهاء ملء الشاشة",
+    gpsNotBuiltTitle: "تحتاج وحدة GPS إلى بناء مرة واحدة",
+    gpsNotBuiltDesc:
+      "شغّل الأمر التالي من مجلد المشروع الرئيسي لبناء وحدة GPS داخل البوابة، ثم اضغط على إعادة المحاولة.",
+    retry: "إعادة المحاولة",
   },
 };
 

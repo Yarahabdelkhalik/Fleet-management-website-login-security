@@ -1,2 +1,7 @@
-node_modules/  
-.next/ 
+node_modules/
+.next/
+GPS/node_modules/
+GPS/server/node_modules/
+GPS/server/.env
+GPS/dist/
+public/gps-app/

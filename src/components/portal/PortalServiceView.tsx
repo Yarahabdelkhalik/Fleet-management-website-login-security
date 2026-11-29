@@ -4,6 +4,7 @@ import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
+import GpsWorkspaceFrame from "@/components/portal/GpsWorkspaceFrame";
 import { IconArrow } from "@/components/ui/Icons";
 import { ROUTES } from "@/config/routes";
 import type { ServiceDefinition } from "@/config/services";
@@ -49,6 +50,11 @@ export default function PortalServiceView({ service }: PortalServiceViewProps) {
   }
 
   const dictItem = t.solutions.items.find((item) => item.id === service.id);
+  const serviceTitle = dictItem?.title ?? service.title;
+
+  if (service.id === "gps") {
+    return <GpsWorkspaceFrame service={service} title={serviceTitle} />;
+  }
 
   return (
     <section

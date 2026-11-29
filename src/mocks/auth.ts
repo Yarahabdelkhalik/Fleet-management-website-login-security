@@ -28,8 +28,8 @@ export const INVALID_CREDENTIALS_ERROR = "Invalid email or password";
 
 /**
  * Predefined test accounts for frontend verification:
- * - admin@awafleet.com / admin123 -> Full access (all 8 services active)
- * - demo@awafleet.com  / demo123  -> Partial access (4 active, 4 locked)
+ * - admin@awafleet.com / admin123 -> Subscribed to Real-Time GPS Tracking & Intelligent Fuel Monitoring
+ * - demo@awafleet.com  / demo123  -> Unsubscribed (neither available service subscribed)
  */
 export const MOCK_USERS: readonly MockUserRecord[] = [
   {
