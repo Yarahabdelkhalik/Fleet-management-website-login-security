@@ -12,7 +12,7 @@ import { useSubscription } from "@/providers/SubscriptionProvider";
 
 export default function PortalPage() {
   const { user } = useAuth();
-  const { isServiceActive, isLoaded, plan } = useSubscription();
+  const { isServiceActive, isLoaded } = useSubscription();
   const { t, lang } = useLanguage();
 
   if (!user || !isLoaded) {
@@ -20,30 +20,23 @@ export default function PortalPage() {
   }
 
   return (
-    <div className="pb-20">
-      <PortalHeader
-        userName={user.name}
-        companyName={user.company}
-        plan={plan}
-      />
+    <div className="bg-white pb-20">
+      <PortalHeader userName={user.name} />
 
       <section
         aria-labelledby="portal-services-heading"
-        className="container mt-12"
+        className="container pt-10 sm:pt-12"
       >
-        <Reveal className="max-w-3xl space-y-3">
-          <h2 id="portal-services-heading" className="text-h2 font-bold text-white">
+        <Reveal>
+          <h2 id="portal-services-heading" className="text-h2 font-bold text-ink">
             {t.portal.sectionTitle}
           </h2>
-          <p className="max-w-prose text-lead text-white/60">
-            {t.portal.sectionDescription}
-          </p>
         </Reveal>
 
         {/* 4x2 Desktop / 2-col Tablet / 1-col Mobile — matches Solutions grid */}
         <div
           role="list"
-          className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-4"
+          className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-4"
         >
           {SERVICE_CATALOG.map((service, idx) => {
             const dictItem = t.solutions.items.find(

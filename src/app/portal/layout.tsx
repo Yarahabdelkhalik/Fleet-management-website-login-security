@@ -24,7 +24,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
   return (
     <>
       <Navbar forceTone="dark" />
-      <main id="main-content" className="min-h-screen overflow-x-clip bg-navy-950 pt-20 md:pt-[84px]">
+      <main id="main-content" className="min-h-screen overflow-x-clip bg-white pt-20 md:pt-[84px]">
         {children}
       </main>
     </>

@@ -20,9 +20,9 @@ const BASE_PATH =
  * and update `posterSrc` to `${BASE_PATH}/assets/login/login-poster.webp` when available.
  */
 const LOGIN_MEDIA = {
-  videoSrc: `${BASE_PATH}/assets/login/login-bg.mp4`,
-  fallbackMobileVideoSrc: `${BASE_PATH}/assets/hero-video/hero-video-mobile.mp4`,
-  fallbackDesktopVideoSrc: `${BASE_PATH}/assets/hero-video/hero-video-desktop.mp4`,
+  videoSrc: `${BASE_PATH}/public/assets/login/login-bg2.mp4`,
+  fallbackMobileVideoSrc: `${BASE_PATH}/public/assets/login/login-bg2.mp4`,
+  fallbackDesktopVideoSrc: `${BASE_PATH}/public/assets/login/login-bg2.mp4`,
   posterSrc: `${BASE_PATH}/assets/hero-video/hero-poster.webp`,
 } as const;
 
@@ -43,30 +43,33 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, router]);
 
-  // Respect prefers-reduced-motion and start non-blocking playback after mount.
+  // Respect prefers-reduced-motion and trigger non-blocking playback after mount.
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    const syncMotionPreference = (matches: boolean) => {
+    const syncMotionAndPlayback = (matches: boolean) => {
       setPrefersReducedMotion(matches);
       const video = videoRef.current;
       if (!video) return;
 
       if (matches) {
         video.pause();
-      } else {
+        return;
+      }
+
+      if (!videoFailed) {
         video.play().catch(() => {
-          // Autoplay may be blocked on mobile/low-power mode; poster remains visible.
+          // Poster remains visible if browser blocks autoplay.
         });
       }
     };
 
-    syncMotionPreference(mediaQuery.matches);
+    syncMotionAndPlayback(mediaQuery.matches);
 
-    const handleChange = (event: MediaQueryListEvent) => syncMotionPreference(event.matches);
+    const handleChange = (event: MediaQueryListEvent) => syncMotionAndPlayback(event.matches);
     mediaQuery.addEventListener("change", handleChange);
     return () => mediaQuery.removeEventListener("change", handleChange);
-  }, []);
+  }, [videoFailed]);
 
   const showVideo = !prefersReducedMotion && !videoFailed;
 
@@ -87,26 +90,24 @@ export default function LoginPage() {
           <video
             ref={videoRef}
             className="login-video absolute inset-0 h-full w-full object-cover object-center"
+            autoPlay
             muted
             loop
             playsInline
-            preload="none"
+            preload="auto"
             poster={LOGIN_MEDIA.posterSrc}
             aria-label={t.login.videoLabel}
             onError={() => setVideoFailed(true)}
           >
-            {/* TODO: Replace with final video asset at /public/assets/login/login-bg.mp4 */}
+            {/* Primary login background video + fallback assets */}
             <source src={LOGIN_MEDIA.videoSrc} type="video/mp4" />
+            <source src={`${BASE_PATH}/assets/login/login-bg2.mp4`} type="video/mp4" />
             <source
               src={LOGIN_MEDIA.fallbackMobileVideoSrc}
               type="video/mp4"
               media="(max-width: 767px)"
             />
-            <source
-              src={LOGIN_MEDIA.fallbackDesktopVideoSrc}
-              type="video/mp4"
-              onError={() => setVideoFailed(true)}
-            />
+            <source src={LOGIN_MEDIA.fallbackDesktopVideoSrc} type="video/mp4" />
           </video>
         )}
       </div>
