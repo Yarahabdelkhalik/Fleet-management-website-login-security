@@ -128,7 +128,9 @@ const nextConfig: NextConfig = {
           source: "/gps-app/:path*",
           headers: [
             { key: "X-Frame-Options", value: "SAMEORIGIN" },
-            { key: "Referrer-Policy", value: "same-origin" },
+            // OpenStreetMap blocks map tiles requested without a Referer header,
+            // so the GPS app must send its origin (not the full URL) cross-site.
+            { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
             ...NO_STORE_HEADERS,
           ],
         },
