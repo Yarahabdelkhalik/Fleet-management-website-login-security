@@ -313,7 +313,24 @@
     );
 }
 
+/* ---------- Service report previews (components/ui/ReportPreview.tsx) ----------
+   Start hidden; play when the card's <Reveal> wrapper gets .is-visible */
+.rp-bar { transform: scaleY(0); transform-origin: bottom; transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms); }
+.rp-barx { transform: scaleX(0); transform-origin: left; transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms); }
+[dir="rtl"] .rp-barx { transform-origin: right; }
+.rp-fade { opacity: 0; transform: translateY(6px); transition: opacity 500ms ease-out var(--d, 0ms), transform 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms); }
+.rp-pop { opacity: 0; transform: translateY(10px) scale(0.96); transform-box: fill-box; transform-origin: center; transition: opacity 500ms ease-out var(--d, 0ms), transform 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms); }
+.rp-line { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1400ms cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0ms); }
+.is-visible .rp-bar, .is-visible .rp-barx { transform: none; }
+.is-visible .rp-fade, .is-visible .rp-pop { opacity: 1; transform: none; }
+.is-visible .rp-line { stroke-dashoffset: 0; }
+.rp-dot { animation: rp-dot 1.2s ease-in-out var(--d, 0ms) infinite; }
+@keyframes rp-dot { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .rp-bar, .rp-barx, .rp-fade, .rp-pop { transform: none; opacity: 1; transition: none; }
+  .rp-line { stroke-dashoffset: 0; transition: none; }
+  .rp-dot { animation: none; }
   .hero-line { animation: none; }
   html { scroll-behavior: auto; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
