@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
@@ -15,14 +15,12 @@ const BASE_PATH =
   (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
 
 /**
- * TODO: Replace placeholder asset paths once the final login video & poster are delivered.
- * Drop `login-bg.mp4` into `public/assets/login/` to override the fallback hero video automatically,
- * and update `posterSrc` to `${BASE_PATH}/assets/login/login-poster.webp` when available.
+ * Login background film. Files live in /public, so their URLs start at /assets (no "/public").
+ * Phones get the lighter 720p copy of the same film.
  */
 const LOGIN_MEDIA = {
-  videoSrc: `${BASE_PATH}/public/assets/login/login-bg2.mp4`,
-  fallbackMobileVideoSrc: `${BASE_PATH}/public/assets/login/login-bg2.mp4`,
-  fallbackDesktopVideoSrc: `${BASE_PATH}/public/assets/login/login-bg2.mp4`,
+  desktopVideoSrc: `${BASE_PATH}/assets/login/login-bg2.mp4`,
+  mobileVideoSrc: `${BASE_PATH}/assets/hero-video/hero-video-mobile.mp4`,
   posterSrc: `${BASE_PATH}/assets/hero-video/hero-poster.webp`,
 } as const;
 
@@ -33,8 +31,6 @@ export default function LoginPage() {
   const otherLang = lang === "en" ? "ar" : "en";
 
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
 
   // Redirect users who are already signed in straight to the Services Portal.
   useEffect(() => {
@@ -43,35 +39,50 @@ export default function LoginPage() {
     }
   }, [isAuthenticated, router]);
 
-  // Respect prefers-reduced-motion and trigger non-blocking playback after mount.
+  // Autoplay the background film. Browsers only allow autoplay for muted video, and
+  // React doesn't always write the `muted` attribute into the HTML, so set it here
+  // and retry play() at every point the browser may have blocked it.
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
 
-    const syncMotionAndPlayback = (matches: boolean) => {
-      setPrefersReducedMotion(matches);
-      const video = videoRef.current;
-      if (!video) return;
-
-      if (matches) {
-        video.pause();
-        return;
-      }
-
-      if (!videoFailed) {
-        video.play().catch(() => {
-          // Poster remains visible if browser blocks autoplay.
-        });
-      }
+    const tryPlay = () => {
+      if (!v.paused) return;
+      const p = v.play();
+      if (p) p.catch(() => {});
     };
 
-    syncMotionAndPlayback(mediaQuery.matches);
+    tryPlay();
+    v.addEventListener("loadeddata", tryPlay);
+    v.addEventListener("canplay", tryPlay);
 
-    const handleChange = (event: MediaQueryListEvent) => syncMotionAndPlayback(event.matches);
-    mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, [videoFailed]);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tryPlay();
+    };
+    document.addEventListener("visibilitychange", onVisible);
 
-  const showVideo = !prefersReducedMotion && !videoFailed;
+    // Fallback for browsers that block autoplay (e.g. iPhone Low Power Mode):
+    // start on the first touch or click, e.g. when the user taps the email field.
+    const onFirstInteraction = () => {
+      tryPlay();
+      window.removeEventListener("touchstart", onFirstInteraction);
+      window.removeEventListener("pointerdown", onFirstInteraction);
+    };
+    window.addEventListener("touchstart", onFirstInteraction, { passive: true });
+    window.addEventListener("pointerdown", onFirstInteraction);
+
+    return () => {
+      v.removeEventListener("loadeddata", tryPlay);
+      v.removeEventListener("canplay", tryPlay);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("touchstart", onFirstInteraction);
+      window.removeEventListener("pointerdown", onFirstInteraction);
+    };
+  }, []);
 
   return (
     <div className="relative isolate flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-navy-950 text-white">
@@ -86,30 +97,20 @@ export default function LoginPage() {
           className="login-poster h-full w-full object-cover object-center"
         />
 
-        {showVideo && (
-          <video
-            ref={videoRef}
-            className="login-video absolute inset-0 h-full w-full object-cover object-center"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            poster={LOGIN_MEDIA.posterSrc}
-            aria-label={t.login.videoLabel}
-            onError={() => setVideoFailed(true)}
-          >
-            {/* Primary login background video + fallback assets */}
-            <source src={LOGIN_MEDIA.videoSrc} type="video/mp4" />
-            <source src={`${BASE_PATH}/assets/login/login-bg2.mp4`} type="video/mp4" />
-            <source
-              src={LOGIN_MEDIA.fallbackMobileVideoSrc}
-              type="video/mp4"
-              media="(max-width: 767px)"
-            />
-            <source src={LOGIN_MEDIA.fallbackDesktopVideoSrc} type="video/mp4" />
-          </video>
-        )}
+        <video
+          ref={videoRef}
+          className="login-video absolute inset-0 h-full w-full object-cover object-center"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          poster={LOGIN_MEDIA.posterSrc}
+          aria-label={t.login.videoLabel}
+        >
+          <source src={LOGIN_MEDIA.mobileVideoSrc} type="video/mp4" media="(max-width: 767px)" />
+          <source src={LOGIN_MEDIA.desktopVideoSrc} type="video/mp4" />
+        </video>
       </div>
 
       {/* Subtle Dark Gradient Readability Overlay (tuned for nighttime fleet video + WCAG AA contrast) */}

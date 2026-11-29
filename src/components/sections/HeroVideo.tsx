@@ -133,15 +133,53 @@ export default function HeroVideo() {
   const copy = t.hero.showcase;
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Respect prefers-reduced-motion
+  // Autoplay the background film. Browsers only allow autoplay for muted video, and
+  // React doesn't always write the `muted` attribute into the HTML, so set it here
+  // and retry play() at every point the browser may have blocked it.
   useEffect(() => {
     const v = videoRef.current;
     if (!v) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      v.pause();
-      return;
-    }
-    v.play().catch(() => {});
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
+
+    const tryPlay = () => {
+      if (!v.paused) return;
+      const p = v.play();
+      if (p) p.catch(() => {});
+    };
+
+    tryPlay();
+    v.addEventListener("loadeddata", tryPlay);
+    v.addEventListener("canplay", tryPlay);
+
+    // Resume when the tab becomes visible again
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tryPlay();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    // Fallback for browsers that block autoplay (e.g. iPhone Low Power Mode):
+    // start on the first touch, click or scroll.
+    const onFirstInteraction = () => {
+      tryPlay();
+      window.removeEventListener("touchstart", onFirstInteraction);
+      window.removeEventListener("click", onFirstInteraction);
+      window.removeEventListener("scroll", onFirstInteraction);
+    };
+    window.addEventListener("touchstart", onFirstInteraction, { passive: true });
+    window.addEventListener("click", onFirstInteraction);
+    window.addEventListener("scroll", onFirstInteraction, { passive: true });
+
+    return () => {
+      v.removeEventListener("loadeddata", tryPlay);
+      v.removeEventListener("canplay", tryPlay);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("touchstart", onFirstInteraction);
+      window.removeEventListener("click", onFirstInteraction);
+      window.removeEventListener("scroll", onFirstInteraction);
+    };
   }, []);
 
   return (

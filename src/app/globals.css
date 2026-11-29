@@ -343,7 +343,5 @@
   .flow-dash, .ping::after { animation: none; }
   .marquee-track-left, .marquee-track-right { animation: none; }
   /* Login video falls back to poster */
-  .login-video { display: none; }
-  .login-poster { display: block; }
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }
