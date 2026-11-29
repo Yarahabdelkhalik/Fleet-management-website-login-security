@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -8,14 +8,30 @@ import { IconArrow, serviceIcons } from "@/components/ui/Icons";
 import { ROUTES } from "@/config/routes";
 import type { ServiceDefinition } from "@/config/services";
 
-const BASE_PATH =
+const CONFIGURED_GPS_URL = process.env.NEXT_PUBLIC_GPS_APP_URL?.trim() || "";
+
+const CONFIGURED_BASE_PATH =
   process.env.NEXT_PUBLIC_BASE_PATH ||
   (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
 
-const GPS_APP_URL =
-  process.env.NEXT_PUBLIC_GPS_APP_URL?.trim() || `${BASE_PATH}/gps-app/index.html`;
+function resolveGpsAppUrl(): string {
+  if (CONFIGURED_GPS_URL) {
+    return CONFIGURED_GPS_URL;
+  }
 
-const IS_EXTERNAL_GPS_URL = /^https?:\/\//i.test(GPS_APP_URL);
+  if (CONFIGURED_BASE_PATH) {
+    return `${CONFIGURED_BASE_PATH}/gps-app/index.html`;
+  }
+
+  if (
+    typeof window !== "undefined" &&
+    window.location.pathname.startsWith("/Fleet-management-website/")
+  ) {
+    return "/Fleet-management-website/gps-app/index.html";
+  }
+
+  return "/gps-app/index.html";
+}
 
 interface GpsWorkspaceFrameProps {
   service: ServiceDefinition;
@@ -29,43 +45,13 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFrameLoaded, setIsFrameLoaded] = useState(false);
-  const [bundleStatus, setBundleStatus] = useState<"checking" | "ready" | "missing">(
-    IS_EXTERNAL_GPS_URL ? "ready" : "checking"
-  );
-  const [reloadNonce, setReloadNonce] = useState(0);
+  const [frameSrc, setFrameSrc] = useState<string>(() => resolveGpsAppUrl());
 
   const ServiceIcon = serviceIcons[service.icon];
 
-  const checkBundleAvailability = useCallback(() => {
-    if (IS_EXTERNAL_GPS_URL) {
-      setBundleStatus("ready");
-      return;
-    }
-
-    let cancelled = false;
-    setBundleStatus("checking");
-    setIsFrameLoaded(false);
-
-    fetch(GPS_APP_URL, { method: "HEAD", cache: "no-store" })
-      .then((res) => {
-        if (!cancelled) {
-          setBundleStatus(res.ok ? "ready" : "missing");
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setBundleStatus("missing");
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   useEffect(() => {
-    return checkBundleAvailability();
-  }, [checkBundleAvailability, reloadNonce]);
+    setFrameSrc(resolveGpsAppUrl());
+  }, []);
 
   // Listen for "Exit System" messages posted from the embedded GPS app
   useEffect(() => {
@@ -90,8 +76,6 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [isFullscreen]);
-
-  const frameSrc = reloadNonce > 0 ? `${GPS_APP_URL}?r=${reloadNonce}` : GPS_APP_URL;
 
   return (
     <section
@@ -153,77 +137,30 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
 
       {/* Embedded GPS Application Stage */}
       <div className="relative min-h-0 flex-1 w-full bg-[#eff2f7]">
-        {bundleStatus === "missing" ? (
-          <div className="flex h-full w-full items-center justify-center p-6">
-            <div className="w-full max-w-lg rounded-[24px] border border-line bg-white p-7 text-center shadow-panel sm:p-9">
-              <div
-                style={{ backgroundColor: service.brandColor }}
-                className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl text-white"
-              >
-                <ServiceIcon className="h-7 w-7" />
-              </div>
-
-              <h2 className="mt-5 text-xl font-bold text-ink">
-                {t.portal.gpsNotBuiltTitle}
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
-                {t.portal.gpsNotBuiltDesc}
-              </p>
-
-              <pre
-                dir="ltr"
-                className="mt-5 overflow-x-auto rounded-xl border border-line bg-navy-950 px-4 py-3 text-start text-xs font-mono text-white"
-              >
-                npm run setup:gps
-              </pre>
-
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setReloadNonce((n) => n + 1)}
-                  className="btn-primary !min-h-[44px] !px-6 !text-sm"
-                >
-                  {t.portal.retry}
-                </button>
-                <Link
-                  href={ROUTES.PORTAL}
-                  className="btn-ghost-dark !min-h-[44px] !px-6 !text-sm"
-                >
-                  {t.portal.backToServices}
-                </Link>
-              </div>
-            </div>
+        {!isFrameLoaded && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#eff2f7]"
+          >
+            <div
+              aria-hidden="true"
+              className="h-9 w-9 animate-spin rounded-full border-2 border-line border-t-ocean-strong"
+            />
+            <p className="text-sm font-medium text-ink-muted">
+              {t.portal.loadingService}
+            </p>
           </div>
-        ) : (
-          <>
-            {(bundleStatus === "checking" || !isFrameLoaded) && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#eff2f7]"
-              >
-                <div
-                  aria-hidden="true"
-                  className="h-9 w-9 animate-spin rounded-full border-2 border-line border-t-ocean-strong"
-                />
-                <p className="text-sm font-medium text-ink-muted">
-                  {t.portal.loadingService}
-                </p>
-              </div>
-            )}
-
-            {bundleStatus === "ready" && (
-              <iframe
-                ref={iframeRef}
-                src={frameSrc}
-                title={title}
-                onLoad={() => setIsFrameLoaded(true)}
-                className="block h-full w-full border-0 bg-[#eff2f7]"
-                allow="geolocation; fullscreen"
-              />
-            )}
-          </>
         )}
+
+        <iframe
+          ref={iframeRef}
+          src={frameSrc}
+          title={title}
+          onLoad={() => setIsFrameLoaded(true)}
+          className="block h-full w-full border-0 bg-[#eff2f7]"
+          allow="geolocation; fullscreen"
+        />
       </div>
     </section>
   );
