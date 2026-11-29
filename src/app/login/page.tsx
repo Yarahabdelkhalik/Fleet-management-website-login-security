@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import { useLanguage } from "@/components/LanguageProvider";
+import GlassStoreBadges from "@/components/ui/GlassStoreBadges";
 import { IconArrow, IconGlobe } from "@/components/ui/Icons";
 import { ROUTES } from "@/config/routes";
 import { siteConfig } from "@/config/site";
@@ -148,10 +149,11 @@ export default function LoginPage() {
         </div>
       </header>
 
-      {/* Centered Login Card */}
+      {/* Centered Login Card & App Store Badges */}
       <main className="relative z-10 flex flex-1 items-center justify-center px-5 py-8">
-        <div className="w-full max-w-md">
+        <div className="flex w-full max-w-md flex-col items-center">
           <LoginForm />
+          <GlassStoreBadges className="mt-6" />
         </div>
       </main>
 
