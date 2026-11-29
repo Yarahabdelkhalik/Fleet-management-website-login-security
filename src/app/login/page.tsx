@@ -2,14 +2,14 @@
 
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import { useLanguage } from "@/components/LanguageProvider";
 import GlassStoreBadges from "@/components/ui/GlassStoreBadges";
 import { IconArrow, IconGlobe } from "@/components/ui/Icons";
 import { ROUTES } from "@/config/routes";
 import { siteConfig } from "@/config/site";
-import { getSafeRedirectPath, isEmbeddedInFrame } from "@/lib/security";
+import { getSafeRedirectPath, isEmbeddedInFrame, navigateWithFullReload } from "@/lib/security";
 import { useAuth } from "@/providers/AuthProvider";
 
 const BASE_PATH =
@@ -27,16 +27,15 @@ const LOGIN_MEDIA = {
 } as const;
 
 function AuthenticatedRedirectGuard() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated) {
       const target = getSafeRedirectPath(searchParams.get("next"), ROUTES.PORTAL);
-      router.replace(target);
+      navigateWithFullReload(target);
     }
-  }, [isAuthenticated, router, searchParams]);
+  }, [isAuthenticated, searchParams]);
 
   return null;
 }

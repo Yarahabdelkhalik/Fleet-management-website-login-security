@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { IconEye, IconEyeOff } from "@/components/ui/Icons";
 import Logo from "@/components/ui/Logo";
@@ -14,6 +14,7 @@ import {
   isInsecureAuthContext,
   MAX_EMAIL_LENGTH,
   MAX_PASSWORD_LENGTH,
+  navigateWithFullReload,
   normalizeEmail,
 } from "@/lib/security";
 import { useAuth } from "@/providers/AuthProvider";
@@ -25,7 +26,6 @@ interface FieldErrors {
 }
 
 export default function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useLanguage();
   const { login } = useAuth();
@@ -149,7 +149,8 @@ export default function LoginForm() {
       if (result.success) {
         setPassword("");
         setIsRedirecting(true);
-        router.replace(safeRedirectTarget);
+        // Full reload so the portal's own CSP (which allows the GPS iframe) applies.
+        navigateWithFullReload(safeRedirectTarget);
         return;
       }
 

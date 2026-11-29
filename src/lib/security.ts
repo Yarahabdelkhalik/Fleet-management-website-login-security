@@ -92,6 +92,17 @@ export function getSafeRedirectPath(
 }
 
 /**
+ * Performs a full page load to an internal path (instead of client-side routing)
+ * so the destination's own security headers apply. A Content-Security-Policy is
+ * fixed per document: navigating client-side from `/login` (frame-src 'none')
+ * would keep blocking the portal's GPS iframe until a manual refresh.
+ */
+export function navigateWithFullReload(internalPath: string): void {
+  if (typeof window === "undefined") return;
+  window.location.replace(`${CONFIGURED_BASE_PATH}${internalPath}`);
+}
+
+/**
  * Validates an external link URL so unsafe schemes (`javascript:`, `data:`, etc.)
  * can never be rendered in an anchor `href`.
  */
