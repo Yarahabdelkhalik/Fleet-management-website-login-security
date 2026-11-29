@@ -20,19 +20,20 @@ interface FieldErrors {
 export default function LoginForm() {
   const router = useRouter();
   const { t } = useLanguage();
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [authError, setAuthError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
-  const isBusy = isLoading || isRedirecting;
+  const isBusy = isSubmitting || isRedirecting;
 
   const validateEmail = (value: string): string | undefined => {
     const trimmed = value.trim();
@@ -87,19 +88,24 @@ export default function LoginForm() {
 
     setFieldErrors({});
     setAuthError(null);
+    setIsSubmitting(true);
 
-    const result = await login(email.trim(), password);
-    if (result.success) {
-      setIsRedirecting(true);
-      router.push(ROUTES.PORTAL);
-      return;
+    try {
+      const result = await login(email.trim(), password);
+      if (result.success) {
+        setIsRedirecting(true);
+        router.push(ROUTES.PORTAL);
+        return;
+      }
+
+      setAuthError(
+        result.error === INVALID_CREDENTIALS_ERROR || !result.error
+          ? t.login.errorInvalid
+          : result.error
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-
-    setAuthError(
-      result.error === INVALID_CREDENTIALS_ERROR || !result.error
-        ? t.login.errorInvalid
-        : result.error
-    );
   };
 
   const darkFieldClass =

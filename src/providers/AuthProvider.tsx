@@ -1,6 +1,13 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import { ROUTES } from "@/config/routes";
 import type { User } from "@/services/auth";
@@ -27,17 +34,44 @@ export interface AuthContextValue extends AuthState {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
- * In-memory authentication state provider.
- * Intentionally does NOT persist session state to browser storage (per PRD 1.3).
+ * Authentication state provider with session persistence across page refreshes.
  * Delegates auth requests to `authService` (`src/services/auth.ts` contract).
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isHydrating, setIsHydrating] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Restore persisted user session on mount so refreshing protected pages stays signed in.
+  useEffect(() => {
+    let cancelled = false;
+
+    authService
+      .getCurrentUser()
+      .then((restoredUser) => {
+        if (!cancelled) {
+          setUser(restoredUser);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsHydrating(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const login = useCallback(async (email: string, password: string): Promise<LoginOutcome> => {
-    setIsLoading(true);
+    setIsSubmitting(true);
     try {
       const response = await authService.login(email, password);
       if (!response.success || !response.user) {
@@ -49,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       return { success: false, error: "Unable to sign in right now. Please try again." };
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   }, []);
 
@@ -58,6 +92,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     router.replace(ROUTES.LOGIN);
   }, [router]);
+
+  const isLoading = isHydrating || isSubmitting;
 
   const value = useMemo<AuthContextValue>(
     () => ({
