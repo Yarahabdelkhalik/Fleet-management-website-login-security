@@ -2238,7 +2238,7 @@ const assetUrl = (relativePath) => `${import.meta.env.BASE_URL}${relativePath}`;
 
 function exitToHostPortal() {
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: 'awa-gps-exit' }, '*');
+    window.parent.postMessage({ type: 'awa-gps-exit' }, window.location.origin);
     return;
   }
   showToast('Session managed by host application');

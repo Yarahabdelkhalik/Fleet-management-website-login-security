@@ -53,9 +53,17 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
     setFrameSrc(resolveGpsAppUrl());
   }, []);
 
-  // Listen for "Exit System" messages posted from the embedded GPS app
+  // Listen for "Exit System" messages posted from the embedded GPS app with strict origin checks
   useEffect(() => {
+    let expectedOrigin = window.location.origin;
+    try {
+      expectedOrigin = new URL(frameSrc, window.location.origin).origin;
+    } catch {
+      expectedOrigin = window.location.origin;
+    }
+
     const onMessage = (event: MessageEvent) => {
+      if (event.origin !== expectedOrigin) return;
       if (event.source !== iframeRef.current?.contentWindow) return;
       if (event.data && typeof event.data === "object" && event.data.type === "awa-gps-exit") {
         router.push(ROUTES.PORTAL);
@@ -63,7 +71,7 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [router]);
+  }, [frameSrc, router]);
 
   // Allow pressing Escape to exit fullscreen mode
   useEffect(() => {
@@ -159,6 +167,8 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
           title={title}
           onLoad={() => setIsFrameLoaded(true)}
           className="block h-full w-full border-0 bg-[#eff2f7]"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          referrerPolicy="same-origin"
           allow="geolocation; fullscreen"
         />
       </div>

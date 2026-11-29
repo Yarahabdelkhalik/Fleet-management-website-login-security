@@ -1,16 +1,23 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
 import { IconEye, IconEyeOff } from "@/components/ui/Icons";
 import Logo from "@/components/ui/Logo";
 import { ROUTES } from "@/config/routes";
+import {
+  EMAIL_REGEX,
+  getSafeRedirectPath,
+  hasControlChars,
+  isInsecureAuthContext,
+  MAX_EMAIL_LENGTH,
+  MAX_PASSWORD_LENGTH,
+  normalizeEmail,
+} from "@/lib/security";
 import { useAuth } from "@/providers/AuthProvider";
 import { INVALID_CREDENTIALS_ERROR } from "@/services/auth";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface FieldErrors {
   email?: string;
@@ -19,6 +26,7 @@ interface FieldErrors {
 
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t } = useLanguage();
   const { login } = useAuth();
 
@@ -29,22 +37,62 @@ export default function LoginForm() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const [isInsecureHttp, setIsInsecureHttp] = useState(false);
 
   const emailInputRef = useRef<HTMLInputElement>(null);
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
+  const sessionExpiredNotice = searchParams.get("reason") === "session_expired";
+  const safeRedirectTarget = getSafeRedirectPath(searchParams.get("next"), ROUTES.PORTAL);
   const isBusy = isSubmitting || isRedirecting;
 
+  useEffect(() => {
+    setIsInsecureHttp(isInsecureAuthContext());
+  }, []);
+
+  // Hide revealed password whenever the user switches tabs or minimizes the browser.
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        setShowPassword(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
+
+  // Clear password state on unmount so credentials do not linger in component memory.
+  useEffect(() => {
+    return () => {
+      setPassword("");
+      setShowPassword(false);
+    };
+  }, []);
+
   const validateEmail = (value: string): string | undefined => {
-    const trimmed = value.trim();
-    if (!trimmed || !EMAIL_REGEX.test(trimmed)) {
+    const normalized = normalizeEmail(value);
+    if (!normalized) {
+      return t.login.errorEmailRequired;
+    }
+    if (normalized.length > MAX_EMAIL_LENGTH) {
+      return t.login.errorEmailTooLong;
+    }
+    if (hasControlChars(normalized) || !EMAIL_REGEX.test(normalized)) {
       return t.login.errorEmailRequired;
     }
     return undefined;
   };
 
   const validatePassword = (value: string): string | undefined => {
-    if (!value) {
+    if (!value || value.trim().length === 0) {
+      return t.login.errorPasswordRequired;
+    }
+    if (value.length > MAX_PASSWORD_LENGTH) {
+      return t.login.errorPasswordTooLong;
+    }
+    if (hasControlChars(value)) {
       return t.login.errorPasswordRequired;
     }
     return undefined;
@@ -72,6 +120,9 @@ export default function LoginForm() {
     e.preventDefault();
     if (isBusy) return;
 
+    // Immediately mask password on submit
+    setShowPassword(false);
+
     const emailError = validateEmail(email);
     const passwordError = validatePassword(password);
 
@@ -90,19 +141,25 @@ export default function LoginForm() {
     setAuthError(null);
     setIsSubmitting(true);
 
+    const submittedEmail = normalizeEmail(email);
+    const submittedPassword = password;
+
     try {
-      const result = await login(email.trim(), password);
+      const result = await login(submittedEmail, submittedPassword);
       if (result.success) {
+        setPassword("");
         setIsRedirecting(true);
-        router.push(ROUTES.PORTAL);
+        router.replace(safeRedirectTarget);
         return;
       }
 
-      setAuthError(
-        result.error === INVALID_CREDENTIALS_ERROR || !result.error
-          ? t.login.errorInvalid
-          : result.error
-      );
+      // Anti-enumeration: never expose raw backend messages that distinguish
+      // unknown accounts from wrong passwords.
+      if (!result.error || result.error === INVALID_CREDENTIALS_ERROR) {
+        setAuthError(t.login.errorInvalid);
+      } else {
+        setAuthError(t.login.errorGeneric);
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -129,6 +186,27 @@ export default function LoginForm() {
         </p>
       </div>
 
+      {/* Insecure HTTP Transport Warning */}
+      {isInsecureHttp && (
+        <div
+          role="alert"
+          className="mt-6 rounded-xl border border-amber-400/50 bg-amber-500/20 px-4 py-3 text-sm font-medium text-amber-100"
+        >
+          {t.login.insecureConnection}
+        </div>
+      )}
+
+      {/* Idle Session Expired Notice */}
+      {sessionExpiredNotice && !authError && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-6 rounded-xl border border-sky/40 bg-sky/15 px-4 py-3 text-sm font-medium text-sky-100"
+        >
+          {t.login.sessionExpired}
+        </div>
+      )}
+
       {/* Form */}
       <form
         noValidate
@@ -150,7 +228,11 @@ export default function LoginForm() {
             name="email"
             type="email"
             inputMode="email"
-            autoComplete="email"
+            autoComplete="username email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={MAX_EMAIL_LENGTH}
             dir="ltr"
             required
             disabled={isBusy}
@@ -192,6 +274,10 @@ export default function LoginForm() {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={MAX_PASSWORD_LENGTH}
               required
               disabled={isBusy}
               value={password}
@@ -227,7 +313,7 @@ export default function LoginForm() {
           )}
         </div>
 
-        {/* Invalid Credentials Error Banner */}
+        {/* Generic Anti-Enumeration Error Banner */}
         {authError && (
           <div
             role="alert"

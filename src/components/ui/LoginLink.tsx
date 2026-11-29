@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ROUTES } from "@/config/routes";
 import { siteConfig, isDashboardConfigured } from "@/config/site";
+import { sanitizeExternalUrl } from "@/lib/security";
 
 type Props = {
   className?: string;
@@ -18,9 +19,18 @@ type Props = {
 };
 
 export default function LoginLink({ className = "", children, onClick }: Props) {
-  if (isDashboardConfigured) {
+  const safeDashboardUrl = isDashboardConfigured
+    ? sanitizeExternalUrl(siteConfig.dashboardUrl)
+    : null;
+
+  if (safeDashboardUrl) {
     return (
-      <a href={siteConfig.dashboardUrl} className={className} onClick={onClick}>
+      <a
+        href={safeDashboardUrl}
+        rel="noopener noreferrer"
+        className={className}
+        onClick={onClick}
+      >
         {children}
       </a>
     );
