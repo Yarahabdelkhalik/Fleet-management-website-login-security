@@ -15,10 +15,12 @@
 
 ## Mock Test Users
 
-| Email | Password | User ID | Plan | Subscriptions |
-|---|---|---|---|---|
-| `admin@awafleet.com` | `admin123` | `usr_001` | Enterprise Full Suite | All 8 services active |
-| `demo@awafleet.com` | `demo123` | `usr_002` | Core Operations | `gps`, `fuel`, `driver`, `cameras` active; remaining 4 locked |
+Mock accounts are stored in `src/mocks/auth.ts` as salted SHA-256 digests (never plaintext passwords) for frontend verification only and must be replaced with the `.NET` Auth API before production deployment.
+
+| Email | User ID | Subscriptions |
+|---|---|---|
+| `admin@awafleet.com` | `usr_001` | `gps`, `fuel` active |
+| `demo@awafleet.com` | `usr_002` | Unsubscribed |
 
 ## Swapping Mocks for `.NET` APIs
 
