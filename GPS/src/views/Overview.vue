@@ -206,7 +206,10 @@
         </button>
 
         <!-- COLUMN 2: SELECTED ACCOUNT DEVICE & GROUP PANEL -->
-        <aside class="ts-device-col fleet-sidebar fleet-vehicle-sidebar">
+        <aside
+          class="ts-device-col fleet-sidebar fleet-vehicle-sidebar"
+          :style="devicePanelStyle"
+        >
           <div class="ts-col-header">
             <span class="ts-col-title">{{ currentDevicePanelTitle }}</span>
           </div>
@@ -598,6 +601,23 @@
             </div>
           </div>
         </aside>
+
+        <!-- DRAGGABLE VERTICAL RESIZE HANDLE FOR DEVICE LIST -->
+        <div
+          class="ts-account-resizer ts-device-resizer"
+          :class="{ 'is-dragging': isResizingDevicePanel }"
+          role="separator"
+          aria-orientation="vertical"
+          :aria-valuenow="devicePanelWidth"
+          :aria-valuemin="DEVICE_PANEL_MIN_WIDTH"
+          :aria-valuemax="getDevicePanelMaxWidth()"
+          :title="isRtl ? 'اسحب لتغيير عرض قائمة المركبات (نقر مزدوج للإعادة)' : 'Drag to resize Device List (double-click to reset)'"
+          @mousedown.prevent="startDevicePanelResize"
+          @touchstart.prevent="startDevicePanelResize"
+          @dblclick="resetDevicePanelWidth"
+        >
+          <span class="ts-resizer-grip" aria-hidden="true"></span>
+        </div>
       </div>
 
       <!-- LEFT RAIL MODULE B: ALERTS / EXCEPTIONS PANEL -->
@@ -4167,15 +4187,54 @@ const activeLeftRail = ref('Objects');
 const isAccountPanelCollapsed = ref(false);
 const isDevicePanelCollapsed = ref(false);
 
-// Resizable Account List Panel (session-persisted, LTR & RTL aware)
-const ACCOUNT_PANEL_MIN_WIDTH = 175;
+// Resizable Account List & Device List Panels (independent, responsive viewport limits, session-persisted, LTR & RTL aware)
+const ACCOUNT_PANEL_MIN_WIDTH = 115;
 const ACCOUNT_PANEL_DEFAULT_WIDTH = 245;
-const ACCOUNT_PANEL_MAX_CAP = 440;
+const ACCOUNT_PANEL_MAX_VIEWPORT_RATIO = 0.65;
 const ACCOUNT_PANEL_STORAGE_KEY = 'awa_gps_account_panel_width';
 
+const DEVICE_PANEL_MIN_WIDTH = 180;
+const DEVICE_PANEL_DEFAULT_WIDTH = 335;
+const DEVICE_PANEL_MAX_VIEWPORT_RATIO = 0.72;
+const DEVICE_PANEL_STORAGE_KEY = 'awa_gps_device_panel_width';
+
+const MIN_MAP_RESERVED_WIDTH = 200;
+const CHROME_RESERVED_WIDTH = 104;
+
+function loadRawSessionWidth(key) {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      const saved = window.sessionStorage.getItem(key);
+      if (saved !== null) {
+        const num = Number(saved);
+        if (Number.isFinite(num)) return num;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+const accountPanelWidth = ref(ACCOUNT_PANEL_DEFAULT_WIDTH);
+const devicePanelWidth = ref(DEVICE_PANEL_DEFAULT_WIDTH);
+
+function getViewportWidthSafe() {
+  return typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1440;
+}
+
 function getAccountPanelMaxWidth() {
-  if (typeof window === 'undefined') return ACCOUNT_PANEL_MAX_CAP;
-  return Math.max(260, Math.min(ACCOUNT_PANEL_MAX_CAP, Math.floor(window.innerWidth - 560)));
+  const vw = getViewportWidthSafe();
+  const deviceW = isDevicePanelCollapsed.value ? 0 : devicePanelWidth.value;
+  const available = Math.floor(vw - CHROME_RESERVED_WIDTH - deviceW - MIN_MAP_RESERVED_WIDTH);
+  const ratioCap = Math.floor(vw * ACCOUNT_PANEL_MAX_VIEWPORT_RATIO);
+  return Math.max(ACCOUNT_PANEL_MIN_WIDTH, Math.min(ratioCap, available));
+}
+
+function getDevicePanelMaxWidth() {
+  const vw = getViewportWidthSafe();
+  const accountW = isAccountPanelCollapsed.value ? 0 : accountPanelWidth.value;
+  const available = Math.floor(vw - CHROME_RESERVED_WIDTH - accountW - MIN_MAP_RESERVED_WIDTH);
+  const ratioCap = Math.floor(vw * DEVICE_PANEL_MAX_VIEWPORT_RATIO);
+  return Math.max(DEVICE_PANEL_MIN_WIDTH, Math.min(ratioCap, available));
 }
 
 function clampAccountPanelWidth(width) {
@@ -4184,20 +4243,31 @@ function clampAccountPanelWidth(width) {
   return Math.round(Math.min(getAccountPanelMaxWidth(), Math.max(ACCOUNT_PANEL_MIN_WIDTH, num)));
 }
 
-function loadSavedAccountPanelWidth() {
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      const saved = window.sessionStorage.getItem(ACCOUNT_PANEL_STORAGE_KEY);
-      if (saved !== null) return clampAccountPanelWidth(Number(saved));
-    }
-  } catch {}
-  return ACCOUNT_PANEL_DEFAULT_WIDTH;
+function clampDevicePanelWidth(width) {
+  const num = Number(width);
+  if (!Number.isFinite(num)) return DEVICE_PANEL_DEFAULT_WIDTH;
+  return Math.round(Math.min(getDevicePanelMaxWidth(), Math.max(DEVICE_PANEL_MIN_WIDTH, num)));
 }
 
-const accountPanelWidth = ref(loadSavedAccountPanelWidth());
+// Initialize both widths from sessionStorage (respecting joint responsive bounds)
+{
+  const vw = getViewportWidthSafe();
+  const savedAcc = loadRawSessionWidth(ACCOUNT_PANEL_STORAGE_KEY);
+  const savedDev = loadRawSessionWidth(DEVICE_PANEL_STORAGE_KEY);
+  if (savedAcc !== null) {
+    const initialAccCap = Math.floor(vw * ACCOUNT_PANEL_MAX_VIEWPORT_RATIO);
+    accountPanelWidth.value = Math.round(Math.min(initialAccCap, Math.max(ACCOUNT_PANEL_MIN_WIDTH, savedAcc)));
+  }
+  if (savedDev !== null) {
+    devicePanelWidth.value = clampDevicePanelWidth(savedDev);
+  }
+  accountPanelWidth.value = clampAccountPanelWidth(accountPanelWidth.value);
+}
+
 const isResizingAccountPanel = ref(false);
-let accountResizeRafId = null;
-let activeAccountResizeCleanup = null;
+const isResizingDevicePanel = ref(false);
+let panelResizeRafId = null;
+let activePanelResizeCleanup = null;
 
 const accountPanelStyle = computed(() => ({
   width: `${accountPanelWidth.value}px`,
@@ -4205,56 +4275,71 @@ const accountPanelStyle = computed(() => ({
   minWidth: `${accountPanelWidth.value}px`,
 }));
 
-function persistAccountPanelWidth(width) {
+const devicePanelStyle = computed(() => ({
+  width: `${devicePanelWidth.value}px`,
+  flexBasis: `${devicePanelWidth.value}px`,
+  minWidth: `${devicePanelWidth.value}px`,
+}));
+
+function persistPanelWidth(key, width) {
   try {
     if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.setItem(ACCOUNT_PANEL_STORAGE_KEY, String(width));
+      window.sessionStorage.setItem(key, String(width));
     }
   } catch {}
 }
 
 function scheduleMapResizeInvalidate() {
-  if (accountResizeRafId !== null) return;
-  accountResizeRafId = requestAnimationFrame(() => {
-    accountResizeRafId = null;
+  if (panelResizeRafId !== null) return;
+  panelResizeRafId = requestAnimationFrame(() => {
+    panelResizeRafId = null;
     mapInstance?.invalidateSize({ animate: false });
   });
 }
 
-function startAccountPanelResize(event) {
-  if (isAccountPanelCollapsed.value || typeof window === 'undefined') return;
-  const startX = event.touches ? event.touches[0].clientX : event.clientX;
-  const startWidth = accountPanelWidth.value;
+function startSidebarPanelResize(event, target) {
+  if (typeof window === 'undefined') return;
+  if (target === 'account' && isAccountPanelCollapsed.value) return;
+  if (target === 'device' && isDevicePanelCollapsed.value) return;
 
-  isResizingAccountPanel.value = true;
+  const isAccount = target === 'account';
+  const widthRef = isAccount ? accountPanelWidth : devicePanelWidth;
+  const activeFlagRef = isAccount ? isResizingAccountPanel : isResizingDevicePanel;
+  const clampFn = isAccount ? clampAccountPanelWidth : clampDevicePanelWidth;
+  const storageKey = isAccount ? ACCOUNT_PANEL_STORAGE_KEY : DEVICE_PANEL_STORAGE_KEY;
+
+  const startX = event.touches ? event.touches[0].clientX : event.clientX;
+  const startWidth = widthRef.value;
+
+  activeFlagRef.value = true;
   document.body.classList.add('ts-col-resizing');
 
   const onMove = (moveEvent) => {
     const clientX = moveEvent.touches ? moveEvent.touches[0].clientX : moveEvent.clientX;
     const delta = isRtl.value ? (startX - clientX) : (clientX - startX);
-    const nextWidth = clampAccountPanelWidth(startWidth + delta);
-    if (nextWidth !== accountPanelWidth.value) {
-      accountPanelWidth.value = nextWidth;
+    const nextWidth = clampFn(startWidth + delta);
+    if (nextWidth !== widthRef.value) {
+      widthRef.value = nextWidth;
       scheduleMapResizeInvalidate();
     }
   };
 
   const onEnd = () => {
-    isResizingAccountPanel.value = false;
+    activeFlagRef.value = false;
     document.body.classList.remove('ts-col-resizing');
     window.removeEventListener('mousemove', onMove);
     window.removeEventListener('mouseup', onEnd);
     window.removeEventListener('touchmove', onMove);
     window.removeEventListener('touchend', onEnd);
     window.removeEventListener('touchcancel', onEnd);
-    activeAccountResizeCleanup = null;
-    persistAccountPanelWidth(accountPanelWidth.value);
+    activePanelResizeCleanup = null;
+    persistPanelWidth(storageKey, widthRef.value);
     nextTick(() => {
       requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
     });
   };
 
-  activeAccountResizeCleanup = onEnd;
+  activePanelResizeCleanup = onEnd;
   window.addEventListener('mousemove', onMove);
   window.addEventListener('mouseup', onEnd);
   window.addEventListener('touchmove', onMove, { passive: true });
@@ -4262,38 +4347,63 @@ function startAccountPanelResize(event) {
   window.addEventListener('touchcancel', onEnd);
 }
 
+function startAccountPanelResize(event) {
+  startSidebarPanelResize(event, 'account');
+}
+
+function startDevicePanelResize(event) {
+  startSidebarPanelResize(event, 'device');
+}
+
 function resetAccountPanelWidth() {
   accountPanelWidth.value = clampAccountPanelWidth(ACCOUNT_PANEL_DEFAULT_WIDTH);
-  persistAccountPanelWidth(accountPanelWidth.value);
+  persistPanelWidth(ACCOUNT_PANEL_STORAGE_KEY, accountPanelWidth.value);
   nextTick(() => {
     requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
   });
 }
 
-function handleWindowResizeForAccountPanel() {
-  const clamped = clampAccountPanelWidth(accountPanelWidth.value);
-  if (clamped !== accountPanelWidth.value) {
-    accountPanelWidth.value = clamped;
+function resetDevicePanelWidth() {
+  devicePanelWidth.value = clampDevicePanelWidth(DEVICE_PANEL_DEFAULT_WIDTH);
+  persistPanelWidth(DEVICE_PANEL_STORAGE_KEY, devicePanelWidth.value);
+  nextTick(() => {
+    requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
+  });
+}
+
+function handleWindowResizeForPanels() {
+  let changed = false;
+  const clampedDev = clampDevicePanelWidth(devicePanelWidth.value);
+  if (clampedDev !== devicePanelWidth.value) {
+    devicePanelWidth.value = clampedDev;
+    changed = true;
+  }
+  const clampedAcc = clampAccountPanelWidth(accountPanelWidth.value);
+  if (clampedAcc !== accountPanelWidth.value) {
+    accountPanelWidth.value = clampedAcc;
+    changed = true;
+  }
+  if (changed) {
     scheduleMapResizeInvalidate();
   }
 }
 
 onMounted(() => {
   if (typeof window !== 'undefined') {
-    window.addEventListener('resize', handleWindowResizeForAccountPanel);
+    window.addEventListener('resize', handleWindowResizeForPanels);
   }
 });
 
 onUnmounted(() => {
   if (typeof window !== 'undefined') {
-    window.removeEventListener('resize', handleWindowResizeForAccountPanel);
+    window.removeEventListener('resize', handleWindowResizeForPanels);
   }
-  if (activeAccountResizeCleanup) {
-    activeAccountResizeCleanup();
+  if (activePanelResizeCleanup) {
+    activePanelResizeCleanup();
   }
-  if (accountResizeRafId !== null) {
-    cancelAnimationFrame(accountResizeRafId);
-    accountResizeRafId = null;
+  if (panelResizeRafId !== null) {
+    cancelAnimationFrame(panelResizeRafId);
+    panelResizeRafId = null;
   }
 });
 const isDefaultGroupExpanded = ref(true);
@@ -8007,24 +8117,26 @@ function exportCustomerVehiclesCsv() {
   position: relative;
   flex: 0 0 245px;
   width: 245px;
-  min-width: 245px;
+  min-width: 115px;
   border-right: 1px solid #eef1f7;
   background: #ffffff;
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: hidden;
 }
 
 .ts-device-col.fleet-sidebar {
   position: relative;
   flex: 0 0 335px;
   width: 335px;
-  min-width: 335px;
+  min-width: 180px;
   border-right: 0;
   background: #ffffff;
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: hidden;
 }
 
 .ts-col-header {
@@ -8049,8 +8161,14 @@ function exportCustomerVehiclesCsv() {
 .ts-account-search-row {
   display: flex;
   align-items: center;
-  padding: 0 14px 10px;
+  padding: 0 10px 10px;
   gap: 0;
+  min-width: 0;
+}
+
+.ts-customer-input {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .ts-device-search-row {
@@ -8287,6 +8405,7 @@ function exportCustomerVehiclesCsv() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   padding: 2px 10px 10px;
   gap: 4px;
 }
@@ -8558,12 +8677,12 @@ function exportCustomerVehiclesCsv() {
 }
 
 .ts-device-name {
-  padding-right: 8px;
+  padding-inline-end: 8px;
   box-sizing: border-box;
   flex: 1 1 auto;
   min-width: 0;
   font-weight: 700;
-  text-align: left;
+  text-align: start;
   font-size: 13.5px;
   line-height: 17px;
   color: #2f3b52;
@@ -8592,8 +8711,10 @@ function exportCustomerVehiclesCsv() {
 .ts-device-foot {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  row-gap: 2px;
   width: 100%;
 }
 
