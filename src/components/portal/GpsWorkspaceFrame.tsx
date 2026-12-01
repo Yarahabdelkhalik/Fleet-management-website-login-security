@@ -47,7 +47,14 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFrameLoaded, setIsFrameLoaded] = useState(false);
-  const [frameSrc, setFrameSrc] = useState<string>(() => resolveGpsAppUrl());
+  const initialLangRef = useRef(lang);
+  const appendInitialLang = (baseUrl: string, targetLang: "en" | "ar"): string => {
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    return `${baseUrl}${sep}lang=${targetLang}`;
+  };
+  const [frameSrc, setFrameSrc] = useState<string>(() =>
+    appendInitialLang(resolveGpsAppUrl(), initialLangRef.current)
+  );
 
   const ServiceIcon = serviceIcons[service.icon];
 
@@ -69,7 +76,7 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
   };
 
   useEffect(() => {
-    setFrameSrc(resolveGpsAppUrl());
+    setFrameSrc(appendInitialLang(resolveGpsAppUrl(), langRef.current));
   }, []);
 
   // Push main website language to embedded GPS iframe before paint whenever language changes or frame loads

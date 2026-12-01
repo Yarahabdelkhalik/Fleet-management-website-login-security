@@ -65,22 +65,6 @@
       </div>
 
       <div class="ts-navbar-account-info">
-        <!-- Language Switcher (English / العربية) -->
-        <div class="ts-lang-switcher" role="group" :aria-label="t('lang.label')">
-          <button
-            type="button"
-            class="ts-lang-btn"
-            :class="{ active: currentLang === 'en' }"
-            @click="switchLanguage('en')"
-          >English</button>
-          <button
-            type="button"
-            class="ts-lang-btn"
-            :class="{ active: currentLang === 'ar' }"
-            @click="switchLanguage('ar')"
-          >العربية</button>
-        </div>
-
         <!-- Notifications Bell Popover -->
         <div class="ts-nav-anchor">
           <div class="ts-nav-item" :title="t('top.statusNotifications')" @click.stop="toggleBellPopover">
@@ -2454,12 +2438,59 @@ import tracksolidDeviceIcons from '../assets/tracksolid-device-icons.json';
 import 'leaflet/dist/leaflet.css';
 import { currentLang, isRtl, setLanguage, t, getDashSectionTitle, getDashFieldLabel, localizeApiError } from '../i18n.js';
 
+const TRUSTED_PARENT_ORIGINS = new Set([
+  typeof window !== 'undefined' ? window.location.origin : '',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'https://ganamhd8-collab.github.io',
+  'https://www.awafleetguards.com',
+  'https://awafleetguards.com',
+].filter(Boolean));
+
 function switchLanguage(lang) {
-  setLanguage(lang);
+  const safe = lang === 'ar' ? 'ar' : 'en';
+  if (currentLang.value === safe) return;
+  setLanguage(safe);
   refreshOpenPopupsForLanguage();
   refreshPlaybackPinPopups();
-  nextTick(() => setTimeout(() => mapInstance?.invalidateSize(), 120));
+  nextTick(() => {
+    requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
+  });
 }
+
+function handleParentLanguageMessage(event) {
+  if (typeof window === 'undefined' || window.parent === window) return;
+  if (event.source !== window.parent) return;
+  if (!TRUSTED_PARENT_ORIGINS.has(event.origin)) return;
+  const payload = event.data;
+  if (!payload || typeof payload !== 'object') return;
+  if (payload.type === 'awa-language-sync' && (payload.lang === 'en' || payload.lang === 'ar')) {
+    if (currentLang.value !== payload.lang) {
+      switchLanguage(payload.lang);
+    }
+  }
+}
+
+onMounted(() => {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('message', handleParentLanguageMessage);
+  if (window.parent !== window) {
+    try {
+      const parentOrigin = document.referrer
+        ? new URL(document.referrer).origin
+        : window.location.origin;
+      if (TRUSTED_PARENT_ORIGINS.has(parentOrigin)) {
+        window.parent.postMessage({ type: 'awa-gps-ready' }, parentOrigin);
+      }
+    } catch {}
+  }
+});
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('message', handleParentLanguageMessage);
+  }
+});
 
 const billTabs = ['New card', 'New card to lifelong', 'Annual card', 'Lifelong card'];
 const activeBillTab = ref('Annual card');

@@ -4,6 +4,15 @@ const STORAGE_KEY = 'awa-fleet-lang';
 
 function readInitialLang() {
   try {
+    if (typeof window !== 'undefined' && window.location?.search) {
+      const qLang = new URLSearchParams(window.location.search).get('lang');
+      if (qLang === 'ar' || qLang === 'en') return qLang;
+    }
+  } catch {}
+  try {
+    // Check parent website's global language key first when same-origin, then GPS key
+    const siteLang = localStorage.getItem('awa_lang') || localStorage.getItem('awa-lang');
+    if (siteLang === 'ar' || siteLang === 'en') return siteLang;
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'ar' || saved === 'en') return saved;
   } catch {}
