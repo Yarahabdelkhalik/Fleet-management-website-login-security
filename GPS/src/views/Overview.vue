@@ -128,14 +128,6 @@
               <i class="iconfont icon-edits"></i>
               <span>{{ t('top.accountInfo') }}</span>
             </button>
-            <button type="button" class="ts-menu-row disabled" disabled :title="t('top.mailPushDisabled')">
-              <i class="iconfont icon-messages"></i>
-              <span>{{ t('top.mailPushSetting') }}</span>
-            </button>
-            <button type="button" class="ts-menu-row disabled" disabled :title="t('top.commandsDisabled')">
-              <i class="iconfont icon-command1"></i>
-              <span>{{ t('top.commandsMgmt') }}</span>
-            </button>
             <button type="button" class="ts-menu-row" @click="openGlobalSettingsPage('help'); showUserMenuPopover = false">
               <i class="iconfont icon-help"></i>
               <span>{{ t('top.help') }}</span>
@@ -592,9 +584,6 @@
                           <button type="button" class="ts-menu-row" @click="openShareModal(vehicle); openDeviceMenuKey = null">
                             <i class="iconfont icon-calendar"></i><span>{{ t('devices.commonAddrShare') }}</span>
                           </button>
-                          <button type="button" class="ts-menu-row disabled" disabled :title="t('devices.commandDisabled')">
-                            <i class="iconfont icon-directive"></i><span>{{ t('devices.command') }}</span>
-                          </button>
                         </div>
                       </div>
                     </div>
@@ -937,30 +926,6 @@
             >
               <i class="iconfont icon-positionings"></i>
             </button>
-            <button
-              type="button"
-              class="ts-map-ctrl-btn is-disabled"
-              disabled
-              :title="t('map.poisDisabled')"
-            >
-              <i class="iconfont icon-pois"></i>
-            </button>
-            <button
-              type="button"
-              class="ts-map-ctrl-btn is-disabled"
-              disabled
-              :title="t('map.geofencesDisabled')"
-            >
-              <i class="iconfont icon-fences"></i>
-            </button>
-            <button
-              type="button"
-              class="ts-map-ctrl-btn is-disabled"
-              disabled
-              :title="t('map.clusteringDisabled')"
-            >
-              <i class="iconfont icon-polymerizations"></i>
-            </button>
             <div class="ts-map-toolbox-anchor" @click.stop>
               <button
                 type="button"
@@ -989,22 +954,6 @@
                   @click="sceneSettings.showMapDeviceLabels = !sceneSettings.showMapDeviceLabels; saveSceneSettings()"
                 >
                   <i class="iconfont icon-devicename"></i>
-                </button>
-                <button
-                  type="button"
-                  class="ts-map-ctrl-btn is-disabled"
-                  disabled
-                  :title="t('map.trafficDisabled')"
-                >
-                  <i class="iconfont icon-traffics"></i>
-                </button>
-                <button
-                  type="button"
-                  class="ts-map-ctrl-btn is-disabled"
-                  disabled
-                  :title="t('map.streetViewDisabled')"
-                >
-                  <i class="iconfont icon-streetscapes"></i>
                 </button>
               </div>
             </div>
@@ -1449,14 +1398,6 @@
                   <i class="iconfont icon-journals"></i>
                   <span>{{ t('drawer.device') }}</span>
                 </button>
-                <button type="button" class="ts-act-item disabled" disabled :title="t('drawer.commandTitle')">
-                  <i class="iconfont icon-directives"></i>
-                  <span>{{ t('devices.command') }}</span>
-                </button>
-                <button type="button" class="ts-act-item disabled" disabled :title="t('drawer.configureTitle')">
-                  <i class="iconfont icon-configure"></i>
-                  <span>{{ t('drawer.configure') }}</span>
-                </button>
                 <button type="button" class="ts-act-item" :title="t('drawer.shareTitle')" @click="openShareModal(selectedFleetVehicle)">
                   <i class="iconfont icon-shares"></i>
                   <span>{{ t('drawer.share') }}</span>
@@ -1682,9 +1623,6 @@
                 <td class="ts-table-actions">
                   <button type="button" class="ts-card-btn" :title="t('nav.Monitor')" @click="switchTopNav('Monitor'); acc.account === 'fox.co' ? selectAccount('all') : selectAccount(acc.account)"><i class="iconfont icon-positioning"></i></button>
                   <button type="button" class="ts-card-btn" :title="t('devices.edit')" @click="openAccountEditModal(acc.account)"><i class="iconfont icon-edits"></i></button>
-                  <button type="button" class="ts-card-btn" disabled :title="t('accPage.resetPwdDisabled')"><i class="iconfont icon-resrtpasswords" style="opacity:.35"></i></button>
-                  <button type="button" class="ts-card-btn" disabled :title="t('accPage.moveRowDisabled')"><i class="iconfont icon-user-switch" style="opacity:.35"></i></button>
-                  <button type="button" class="ts-card-btn" disabled :title="t('accPage.deleteDisabled')"><i class="iconfont icon-deletes" style="opacity:.35"></i></button>
                 </td>
               </tr>
             </tbody>
