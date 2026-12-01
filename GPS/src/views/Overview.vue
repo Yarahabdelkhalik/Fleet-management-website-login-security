@@ -95,125 +95,169 @@
         </button>
       </nav>
 
-      <!-- LEFT RAIL MODULE A: OBJECTS (Approved Dual Account List + Device List) -->
+      <!-- LEFT RAIL MODULE A: OBJECTS (Single Tall Drill-Down Panel: Accounts → Subgroups → Vehicles) -->
       <div
         v-show="!isMapExpanded && !isDevicePanelCollapsed && activeLeftRail === 'Objects'"
         class="ts-left-panels-card"
       >
-        <!-- COLUMN 1: ACCOUNT LIST -->
         <aside
-          v-show="!isAccountPanelCollapsed"
-          class="ts-account-col fleet-sidebar fleet-account-sidebar"
-          :style="accountPanelStyle"
-        >
-          <div class="ts-col-header">
-            <span class="ts-col-title">{{ t('accounts.title') }}</span>
-          </div>
-
-          <div class="ts-account-search-row">
-            <div class="ts-input-wrap ts-customer-input">
-              <input
-                v-model="accountSearch"
-                type="text"
-                :placeholder="t('accounts.searchPlaceholder')"
-              />
-              <i class="iconfont icon-search ts-input-suffix"></i>
-            </div>
-            <button
-              type="button"
-              class="ts-export-btn"
-              :title="t('accounts.exportCsvTitle')"
-              @click="exportCustomerVehiclesCsv"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
-                <path d="M5 15v4h14v-4" />
-              </svg>
-            </button>
-          </div>
-
-          <div class="ts-account-tree-scroll">
-            <!-- Root Account: fox.co -->
-            <div
-              class="ts-tree-row ts-tree-parent"
-              :class="{ active: selectedAccount === 'all' }"
-              @click="selectFoxRootAccount"
-            >
-              <span
-                class="ts-tree-caret"
-                :class="{ collapsed: !accountParentExpanded }"
-                @click.stop="accountParentExpanded = !accountParentExpanded"
-              >▾</span>
-              <i class="iconfont icon-account ts-acc-icon gold"></i>
-              <span class="ts-tree-label">{{ getAccountDisplayName('fox.co', 'fox.co') }}({{ foxRootStatsLabel }})</span>
-            </div>
-
-            <!-- 10 Child Accounts -->
-            <div v-if="accountParentExpanded || accountSearch.trim()" class="ts-tree-children">
-              <div
-                v-for="account in orderedFilteredAccounts"
-                :key="account.target"
-                :data-account-target="account.target"
-                class="ts-tree-row ts-tree-child"
-                :class="{ active: selectedAccount === account.target }"
-                @click="selectAccount(account.target)"
-              >
-                <i
-                  class="iconfont icon-account ts-acc-icon"
-                  :class="account.target === 'cam.fox' ? 'gold' : 'blue'"
-                ></i>
-                <span class="ts-tree-label">{{ getAccountDisplayName(account.target, account.name) }}({{ formatAccountCountPair(account.target) }})</span>
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            class="ts-mid-collapse-btn"
-            :title="t('accounts.collapseTitle')"
-            @click="toggleAccountPanel"
-          >
-            <span>◀</span>
-          </button>
-        </aside>
-
-        <!-- DRAGGABLE VERTICAL RESIZE HANDLE FOR ACCOUNT LIST -->
-        <div
-          v-show="!isAccountPanelCollapsed"
-          class="ts-account-resizer"
-          :class="{ 'is-dragging': isResizingAccountPanel }"
-          role="separator"
-          aria-orientation="vertical"
-          :aria-valuenow="accountPanelWidth"
-          :aria-valuemin="ACCOUNT_PANEL_MIN_WIDTH"
-          :aria-valuemax="getAccountPanelMaxWidth()"
-          :title="isRtl ? 'اسحب لتغيير عرض قائمة الحسابات (نقر مزدوج للإعادة)' : 'Drag to resize Account List (double-click to reset)'"
-          @mousedown.prevent="startAccountPanelResize"
-          @touchstart.prevent="startAccountPanelResize"
-          @dblclick="resetAccountPanelWidth"
-        >
-          <span class="ts-resizer-grip" aria-hidden="true"></span>
-        </div>
-
-        <button
-          v-if="isAccountPanelCollapsed"
-          type="button"
-          class="ts-mid-expand-btn"
-          :title="t('accounts.expandTitle')"
-          @click="toggleAccountPanel"
-        >
-          <span>▶</span>
-        </button>
-
-        <!-- COLUMN 2: SELECTED ACCOUNT DEVICE & GROUP PANEL -->
-        <aside
-          class="ts-device-col fleet-sidebar fleet-vehicle-sidebar"
+          class="ts-device-col ts-drill-panel fleet-sidebar fleet-vehicle-sidebar"
           :style="devicePanelStyle"
         >
-          <div class="ts-col-header">
-            <span class="ts-col-title">{{ currentDevicePanelTitle }}</span>
+          <!-- Compact Top Navigation & Breadcrumb Bar -->
+          <div class="ts-col-header ts-breadcrumb-bar ts-drill-header" :aria-label="currentDevicePanelTitle">
+            <button
+              v-if="drillLevel !== 'accounts'"
+              type="button"
+              class="ts-drill-back-btn"
+              :title="t('breadcrumb.back')"
+              @click="goBackDrillLevel"
+            >
+              <span aria-hidden="true">{{ isRtl ? '→' : '←' }}</span>
+            </button>
+
+            <nav class="ts-breadcrumb-nav">
+              <template v-if="drillLevel === 'accounts'">
+                <span class="ts-crumb-item is-current">{{ t('breadcrumb.allAccounts') }}</span>
+              </template>
+              <template v-else-if="drillLevel === 'subgroups'">
+                <button
+                  type="button"
+                  class="ts-crumb-item is-parent"
+                  :title="t('breadcrumb.allAccounts')"
+                  @click="goToAccountsLevel"
+                >
+                  {{ getAccountDisplayName('fox.co', 'fox.co') }}
+                </button>
+                <span class="ts-crumb-sep" aria-hidden="true">{{ isRtl ? '‹' : '›' }}</span>
+                <span class="ts-crumb-item is-current">{{ t('breadcrumb.allSubgroups') }}</span>
+              </template>
+              <template v-else>
+                <button
+                  type="button"
+                  class="ts-crumb-item is-parent"
+                  :title="t('breadcrumb.backToAccount', { account: getAccountDisplayName('fox.co', 'fox.co') })"
+                  @click="enterSubgroupsLevel"
+                >
+                  {{ getAccountDisplayName('fox.co', 'fox.co') }}
+                </button>
+                <span class="ts-crumb-sep" aria-hidden="true">{{ isRtl ? '‹' : '›' }}</span>
+                <span class="ts-crumb-item is-current" :title="currentSelectedSubgroupName">
+                  {{ currentSelectedSubgroupName }}
+                </span>
+              </template>
+            </nav>
+
+            <span class="ts-col-meta-pill is-primary">
+              {{ drillLevel === 'accounts' ? filteredMainAccounts.length : (drillLevel === 'subgroups' ? orderedFilteredAccounts.length : sidebarVehicles.length) }}
+            </span>
           </div>
 
+          <!-- STEP 1: MAIN ACCOUNTS LEVEL -->
+          <div v-if="drillLevel === 'accounts'" class="ts-drill-stage">
+            <div class="ts-account-search-row">
+              <div class="ts-input-wrap ts-customer-input">
+                <input
+                  v-model="mainAccountSearch"
+                  type="text"
+                  :placeholder="t('accounts.searchMainPlaceholder')"
+                />
+                <i class="iconfont icon-search ts-input-suffix"></i>
+              </div>
+              <button
+                type="button"
+                class="ts-export-btn"
+                :title="t('accounts.exportCsvTitle')"
+                @click="exportCustomerVehiclesCsv"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
+                  <path d="M5 15v4h14v-4" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="ts-drill-scroll">
+              <button
+                v-for="mainAcc in filteredMainAccounts"
+                :key="mainAcc.id"
+                type="button"
+                class="ts-drill-card is-main-account"
+                :data-main-account="mainAcc.id"
+                @click="enterSubgroupsLevel"
+              >
+                <span class="ts-acc-badge gold ts-drill-badge" aria-hidden="true">
+                  <i class="iconfont icon-account"></i>
+                </span>
+                <span class="ts-drill-card-body">
+                  <span class="ts-drill-card-title">{{ mainAcc.name }}</span>
+                  <span class="ts-drill-card-sub">
+                    {{ t('accounts.subgroupsBadge', { count: mainAcc.subgroupCount }) }} · {{ t('devices.vehiclesCount', { count: mainAcc.vehicleCount }) }}
+                  </span>
+                </span>
+                <span class="ts-tree-count-pill is-parent">{{ mainAcc.vehicleCount }}</span>
+                <span class="ts-drill-chevron" aria-hidden="true">{{ isRtl ? '‹' : '›' }}</span>
+              </button>
+
+              <p v-if="filteredMainAccounts.length === 0" class="ts-empty-state">{{ t('devices.emptyMatch') }}</p>
+            </div>
+          </div>
+
+          <!-- STEP 2: SUBGROUPS LEVEL -->
+          <div v-else-if="drillLevel === 'subgroups'" class="ts-drill-stage">
+            <div class="ts-account-search-row">
+              <div class="ts-input-wrap ts-customer-input">
+                <input
+                  v-model="accountSearch"
+                  type="text"
+                  :placeholder="t('accounts.searchSubgroupPlaceholder')"
+                />
+                <i class="iconfont icon-search ts-input-suffix"></i>
+              </div>
+              <button
+                type="button"
+                class="ts-export-btn"
+                :title="t('accounts.exportCsvTitle')"
+                @click="exportCustomerVehiclesCsv"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
+                  <path d="M5 15v4h14v-4" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="ts-drill-scroll">
+              <button
+                v-for="account in orderedFilteredAccounts"
+                :key="account.target"
+                type="button"
+                :data-account-target="account.target"
+                class="ts-drill-card"
+                :class="{ active: selectedAccount === account.target }"
+                :title="`${getAccountDisplayName(account.target, account.name)} (${formatAccountCountPair(account.target)})`"
+                @click="enterVehiclesLevel(account.target)"
+              >
+                <span
+                  class="ts-acc-badge ts-drill-badge"
+                  :class="account.target === 'cam.fox' ? 'gold' : 'blue'"
+                  aria-hidden="true"
+                >
+                  <i class="iconfont icon-account"></i>
+                </span>
+                <span class="ts-drill-card-body">
+                  <span class="ts-drill-card-title">{{ getAccountDisplayName(account.target, account.name) }}</span>
+                </span>
+                <span class="ts-tree-count-pill">{{ getAccountVehicleCount(account.target) }}</span>
+                <span class="ts-drill-chevron" aria-hidden="true">{{ isRtl ? '‹' : '›' }}</span>
+              </button>
+
+              <p v-if="orderedFilteredAccounts.length === 0" class="ts-empty-state">{{ t('devices.emptyMatch') }}</p>
+            </div>
+          </div>
+
+          <!-- STEP 3: VEHICLES / DEVICES LEVEL -->
+          <div v-else class="ts-drill-stage">
           <div class="ts-device-search-row">
             <div class="ts-input-wrap">
               <input
@@ -382,16 +426,39 @@
             </div>
           </div>
 
-          <!-- Group Accordions (Default group + any user-created custom groups) -->
+          <!-- Organized Subgroup / Group Accordions (Sticky headers when browsing multiple subgroups) -->
           <div class="ts-group-container">
             <div class="ts-devices-scroll fleet-vehicle-list">
               <div v-for="grp in groupedDisplayedVehicles" :key="grp.id" class="ts-group-block">
-                <div class="ts-group-header" @click="toggleGroupExpand(grp.id)">
+                <div
+                  class="ts-group-header"
+                  :class="{
+                    'is-sticky': groupedDisplayedVehicles.length > 1,
+                    'is-subgroup-hdr': grp.isSubgroup
+                  }"
+                  @click="toggleGroupExpand(grp.id)"
+                >
                   <div class="ts-group-left">
                     <i class="iconfont icon-dropdown-down ts-group-chevron" :class="{ collapsed: !isGroupExpanded(grp.id) }"></i>
-                    <span>{{ grp.name }}({{ grp.vehicles.length }})</span>
+                    <span
+                      v-if="grp.isSubgroup"
+                      class="ts-subgroup-dot"
+                      :class="grp.subgroupTarget === 'cam.fox' ? 'gold' : 'blue'"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="ts-group-title-txt" :title="grp.name">{{ grp.name }}</span>
+                    <span class="ts-group-count-badge">{{ grp.vehicles.length }}</span>
                   </div>
                   <div class="ts-group-right" @click.stop>
+                    <button
+                      v-if="grp.isSubgroup && grp.subgroupTarget"
+                      type="button"
+                      class="ts-tool-icon ts-focus-sub-btn"
+                      :title="t('devices.focusSubgroup')"
+                      @click="selectAccount(grp.subgroupTarget)"
+                    >
+                      <span aria-hidden="true">{{ isRtl ? '←' : '→' }}</span>
+                    </button>
                     <button
                       type="button"
                       class="ts-tool-icon"
@@ -600,9 +667,10 @@
               <p v-if="displayedVehicles.length === 0" class="ts-empty-state">{{ t('devices.emptyMatch') }}</p>
             </div>
           </div>
+          </div>
         </aside>
 
-        <!-- DRAGGABLE VERTICAL RESIZE HANDLE FOR DEVICE LIST -->
+        <!-- DRAGGABLE VERTICAL RESIZE HANDLE FOR SINGLE NAVIGATION PANEL -->
         <div
           class="ts-account-resizer ts-device-resizer"
           :class="{ 'is-dragging': isResizingDevicePanel }"
@@ -611,7 +679,7 @@
           :aria-valuenow="devicePanelWidth"
           :aria-valuemin="DEVICE_PANEL_MIN_WIDTH"
           :aria-valuemax="getDevicePanelMaxWidth()"
-          :title="isRtl ? 'اسحب لتغيير عرض قائمة المركبات (نقر مزدوج للإعادة)' : 'Drag to resize Device List (double-click to reset)'"
+          :title="isRtl ? 'اسحب لتغيير عرض اللوحة (نقر مزدوج للإعادة)' : 'Drag to resize panel (double-click to reset)'"
           @mousedown.prevent="startDevicePanelResize"
           @touchstart.prevent="startDevicePanelResize"
           @dblclick="resetDevicePanelWidth"
@@ -4187,19 +4255,57 @@ const activeLeftRail = ref('Objects');
 const isAccountPanelCollapsed = ref(false);
 const isDevicePanelCollapsed = ref(false);
 
-// Resizable Account List & Device List Panels (independent, responsive viewport limits, session-persisted, LTR & RTL aware)
-const ACCOUNT_PANEL_MIN_WIDTH = 115;
-const ACCOUNT_PANEL_DEFAULT_WIDTH = 245;
-const ACCOUNT_PANEL_MAX_VIEWPORT_RATIO = 0.65;
-const ACCOUNT_PANEL_STORAGE_KEY = 'awa_gps_account_panel_width';
+// Single-Panel 3-Level Drill-Down Navigation State ('accounts' -> 'subgroups' -> 'vehicles')
+const drillLevel = ref('accounts');
+const mainAccountSearch = ref('');
 
-const DEVICE_PANEL_MIN_WIDTH = 180;
-const DEVICE_PANEL_DEFAULT_WIDTH = 335;
+const filteredMainAccounts = computed(() => {
+  vehicleListVersion.value;
+  const q = mainAccountSearch.value.trim().toLowerCase();
+  const rootName = getAccountDisplayName('fox.co', 'fox.co');
+  const list = [
+    {
+      id: 'fox.co',
+      name: rootName,
+      subgroupCount: accountOptions.length,
+      vehicleCount: foxRootLoadedCount.value,
+    },
+  ];
+  if (!q) return list;
+  return list.filter(a => a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q));
+});
+
+function goToAccountsLevel() {
+  drillLevel.value = 'accounts';
+  selectAccount('all');
+}
+
+function enterSubgroupsLevel() {
+  drillLevel.value = 'subgroups';
+  selectAccount('all');
+}
+
+function enterVehiclesLevel(target) {
+  drillLevel.value = 'vehicles';
+  selectAccount(target);
+}
+
+function goBackDrillLevel() {
+  if (drillLevel.value === 'vehicles') {
+    enterSubgroupsLevel();
+  } else if (drillLevel.value === 'subgroups') {
+    goToAccountsLevel();
+  }
+}
+
+// Single Resizable Navigation Panel (responsive viewport limits, session-persisted, LTR & RTL aware)
+const DEVICE_PANEL_MIN_WIDTH = 220;
+const DEVICE_PANEL_DEFAULT_WIDTH = 350;
 const DEVICE_PANEL_MAX_VIEWPORT_RATIO = 0.72;
-const DEVICE_PANEL_STORAGE_KEY = 'awa_gps_device_panel_width';
+const DEVICE_PANEL_STORAGE_KEY = 'awa_gps_single_panel_width';
 
 const MIN_MAP_RESERVED_WIDTH = 200;
-const CHROME_RESERVED_WIDTH = 104;
+const CHROME_RESERVED_WIDTH = 94;
 
 function loadRawSessionWidth(key) {
   try {
@@ -4214,33 +4320,17 @@ function loadRawSessionWidth(key) {
   return null;
 }
 
-const accountPanelWidth = ref(ACCOUNT_PANEL_DEFAULT_WIDTH);
 const devicePanelWidth = ref(DEVICE_PANEL_DEFAULT_WIDTH);
 
 function getViewportWidthSafe() {
   return typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1440;
 }
 
-function getAccountPanelMaxWidth() {
-  const vw = getViewportWidthSafe();
-  const deviceW = isDevicePanelCollapsed.value ? 0 : devicePanelWidth.value;
-  const available = Math.floor(vw - CHROME_RESERVED_WIDTH - deviceW - MIN_MAP_RESERVED_WIDTH);
-  const ratioCap = Math.floor(vw * ACCOUNT_PANEL_MAX_VIEWPORT_RATIO);
-  return Math.max(ACCOUNT_PANEL_MIN_WIDTH, Math.min(ratioCap, available));
-}
-
 function getDevicePanelMaxWidth() {
   const vw = getViewportWidthSafe();
-  const accountW = isAccountPanelCollapsed.value ? 0 : accountPanelWidth.value;
-  const available = Math.floor(vw - CHROME_RESERVED_WIDTH - accountW - MIN_MAP_RESERVED_WIDTH);
+  const available = Math.floor(vw - CHROME_RESERVED_WIDTH - MIN_MAP_RESERVED_WIDTH);
   const ratioCap = Math.floor(vw * DEVICE_PANEL_MAX_VIEWPORT_RATIO);
   return Math.max(DEVICE_PANEL_MIN_WIDTH, Math.min(ratioCap, available));
-}
-
-function clampAccountPanelWidth(width) {
-  const num = Number(width);
-  if (!Number.isFinite(num)) return ACCOUNT_PANEL_DEFAULT_WIDTH;
-  return Math.round(Math.min(getAccountPanelMaxWidth(), Math.max(ACCOUNT_PANEL_MIN_WIDTH, num)));
 }
 
 function clampDevicePanelWidth(width) {
@@ -4249,31 +4339,16 @@ function clampDevicePanelWidth(width) {
   return Math.round(Math.min(getDevicePanelMaxWidth(), Math.max(DEVICE_PANEL_MIN_WIDTH, num)));
 }
 
-// Initialize both widths from sessionStorage (respecting joint responsive bounds)
 {
-  const vw = getViewportWidthSafe();
-  const savedAcc = loadRawSessionWidth(ACCOUNT_PANEL_STORAGE_KEY);
   const savedDev = loadRawSessionWidth(DEVICE_PANEL_STORAGE_KEY);
-  if (savedAcc !== null) {
-    const initialAccCap = Math.floor(vw * ACCOUNT_PANEL_MAX_VIEWPORT_RATIO);
-    accountPanelWidth.value = Math.round(Math.min(initialAccCap, Math.max(ACCOUNT_PANEL_MIN_WIDTH, savedAcc)));
-  }
   if (savedDev !== null) {
     devicePanelWidth.value = clampDevicePanelWidth(savedDev);
   }
-  accountPanelWidth.value = clampAccountPanelWidth(accountPanelWidth.value);
 }
 
-const isResizingAccountPanel = ref(false);
 const isResizingDevicePanel = ref(false);
 let panelResizeRafId = null;
 let activePanelResizeCleanup = null;
-
-const accountPanelStyle = computed(() => ({
-  width: `${accountPanelWidth.value}px`,
-  flexBasis: `${accountPanelWidth.value}px`,
-  minWidth: `${accountPanelWidth.value}px`,
-}));
 
 const devicePanelStyle = computed(() => ({
   width: `${devicePanelWidth.value}px`,
@@ -4297,35 +4372,27 @@ function scheduleMapResizeInvalidate() {
   });
 }
 
-function startSidebarPanelResize(event, target) {
-  if (typeof window === 'undefined') return;
-  if (target === 'account' && isAccountPanelCollapsed.value) return;
-  if (target === 'device' && isDevicePanelCollapsed.value) return;
-
-  const isAccount = target === 'account';
-  const widthRef = isAccount ? accountPanelWidth : devicePanelWidth;
-  const activeFlagRef = isAccount ? isResizingAccountPanel : isResizingDevicePanel;
-  const clampFn = isAccount ? clampAccountPanelWidth : clampDevicePanelWidth;
-  const storageKey = isAccount ? ACCOUNT_PANEL_STORAGE_KEY : DEVICE_PANEL_STORAGE_KEY;
+function startDevicePanelResize(event) {
+  if (typeof window === 'undefined' || isDevicePanelCollapsed.value) return;
 
   const startX = event.touches ? event.touches[0].clientX : event.clientX;
-  const startWidth = widthRef.value;
+  const startWidth = devicePanelWidth.value;
 
-  activeFlagRef.value = true;
+  isResizingDevicePanel.value = true;
   document.body.classList.add('ts-col-resizing');
 
   const onMove = (moveEvent) => {
     const clientX = moveEvent.touches ? moveEvent.touches[0].clientX : moveEvent.clientX;
     const delta = isRtl.value ? (startX - clientX) : (clientX - startX);
-    const nextWidth = clampFn(startWidth + delta);
-    if (nextWidth !== widthRef.value) {
-      widthRef.value = nextWidth;
+    const nextWidth = clampDevicePanelWidth(startWidth + delta);
+    if (nextWidth !== devicePanelWidth.value) {
+      devicePanelWidth.value = nextWidth;
       scheduleMapResizeInvalidate();
     }
   };
 
   const onEnd = () => {
-    activeFlagRef.value = false;
+    isResizingDevicePanel.value = false;
     document.body.classList.remove('ts-col-resizing');
     window.removeEventListener('mousemove', onMove);
     window.removeEventListener('mouseup', onEnd);
@@ -4333,7 +4400,7 @@ function startSidebarPanelResize(event, target) {
     window.removeEventListener('touchend', onEnd);
     window.removeEventListener('touchcancel', onEnd);
     activePanelResizeCleanup = null;
-    persistPanelWidth(storageKey, widthRef.value);
+    persistPanelWidth(DEVICE_PANEL_STORAGE_KEY, devicePanelWidth.value);
     nextTick(() => {
       requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
     });
@@ -4347,22 +4414,6 @@ function startSidebarPanelResize(event, target) {
   window.addEventListener('touchcancel', onEnd);
 }
 
-function startAccountPanelResize(event) {
-  startSidebarPanelResize(event, 'account');
-}
-
-function startDevicePanelResize(event) {
-  startSidebarPanelResize(event, 'device');
-}
-
-function resetAccountPanelWidth() {
-  accountPanelWidth.value = clampAccountPanelWidth(ACCOUNT_PANEL_DEFAULT_WIDTH);
-  persistPanelWidth(ACCOUNT_PANEL_STORAGE_KEY, accountPanelWidth.value);
-  nextTick(() => {
-    requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
-  });
-}
-
 function resetDevicePanelWidth() {
   devicePanelWidth.value = clampDevicePanelWidth(DEVICE_PANEL_DEFAULT_WIDTH);
   persistPanelWidth(DEVICE_PANEL_STORAGE_KEY, devicePanelWidth.value);
@@ -4372,18 +4423,9 @@ function resetDevicePanelWidth() {
 }
 
 function handleWindowResizeForPanels() {
-  let changed = false;
   const clampedDev = clampDevicePanelWidth(devicePanelWidth.value);
   if (clampedDev !== devicePanelWidth.value) {
     devicePanelWidth.value = clampedDev;
-    changed = true;
-  }
-  const clampedAcc = clampAccountPanelWidth(accountPanelWidth.value);
-  if (clampedAcc !== accountPanelWidth.value) {
-    accountPanelWidth.value = clampedAcc;
-    changed = true;
-  }
-  if (changed) {
     scheduleMapResizeInvalidate();
   }
 }
@@ -5278,10 +5320,21 @@ const orderedFilteredAccounts = computed(() => {
     });
 });
 
+const foxRootLoadedCount = computed(() => {
+  vehicleListVersion.value;
+  return realVehicleMarkers.length + otherAccountMarkers.length;
+});
+
 const foxRootStatsLabel = computed(() => {
   vehicleListVersion.value;
   const totalLoaded = realVehicleMarkers.length + otherAccountMarkers.length;
   return t('accounts.stockTotal', { stock: 71, total: totalLoaded > 0 ? Math.max(351, totalLoaded) : 351 });
+});
+
+const currentSelectedSubgroupName = computed(() => {
+  if (selectedAccount.value === 'all') return t('breadcrumb.allSubgroups');
+  const acc = accountOptions.find(item => item.target === selectedAccount.value);
+  return getAccountDisplayName(selectedAccount.value, acc ? acc.name : selectedAccountName.value);
 });
 
 const currentDevicePanelTitle = computed(() => {
@@ -5450,8 +5503,44 @@ const displayedVehicles = computed(() => {
 });
 
 const groupedDisplayedVehicles = computed(() => {
-  const customMap = new Map(customGroups.value.map(g => [g.id, { id: g.id, name: g.name, isDefault: false, vehicles: [] }]));
-  const defGroup = { id: 'default', name: t('devices.defaultGroup'), isDefault: true, vehicles: [] };
+  // When viewing the Main Account ("all"), preserve the real Main Account → Subgroups → Vehicles hierarchy
+  // instead of flattening all subgroups into one "Default group".
+  if (selectedAccount.value === 'all') {
+    const subgroupBuckets = new Map();
+    displayedVehicles.value.forEach(v => {
+      const target = v.marker?.options?.vehicleAccount || 'HK-Bus100';
+      if (!subgroupBuckets.has(target)) {
+        const accMeta = accountOptions.find(a => a.target === target);
+        subgroupBuckets.set(target, {
+          id: `sub::${target}`,
+          subgroupTarget: target,
+          name: getAccountDisplayName(target, accMeta ? accMeta.name : (v.accountName || target)),
+          isDefault: true,
+          isSubgroup: true,
+          vehicles: [],
+        });
+      }
+      subgroupBuckets.get(target).vehicles.push(v);
+    });
+
+    return Array.from(subgroupBuckets.values()).sort((a, b) => {
+      const ia = tsAccountDisplayOrder.indexOf(a.subgroupTarget);
+      const ib = tsAccountDisplayOrder.indexOf(b.subgroupTarget);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+  }
+
+  // When a single Subgroup is selected, show its vehicles (and any user-created custom groups within it).
+  const customMap = new Map(
+    customGroups.value.map(g => [g.id, { id: g.id, name: g.name, isDefault: false, isSubgroup: false, vehicles: [] }])
+  );
+  const defGroup = {
+    id: 'default',
+    name: customGroups.value.length > 0 ? t('devices.defaultGroup') : currentSelectedSubgroupName.value,
+    isDefault: true,
+    isSubgroup: false,
+    vehicles: [],
+  };
 
   displayedVehicles.value.forEach(v => {
     const gid = deviceGroupAssignments.value[v.imei];
@@ -5459,7 +5548,8 @@ const groupedDisplayedVehicles = computed(() => {
     else defGroup.vehicles.push(v);
   });
 
-  return [defGroup, ...customMap.values()];
+  const activeCustom = Array.from(customMap.values()).filter(g => g.vehicles.length > 0 || customGroups.value.length > 0);
+  return [defGroup, ...activeCustom];
 });
 
 const areAllFilteredHidden = computed(() =>
@@ -11045,6 +11135,401 @@ function exportCustomerVehiclesCsv() {
   width: 3px;
   height: 48px;
   background: #3b7aff;
+}
+
+/* =====================================================================
+   UNIFIED ACCOUNT NAVIGATION, BREADCRUMB & SUBGROUP DEVICE LIST REDESIGN
+   ===================================================================== */
+.ts-account-col-header,
+.ts-breadcrumb-bar {
+  border-bottom: 1px solid #edf1f7;
+  margin-bottom: 10px;
+  background: #fbfcfe;
+  padding: 0 12px;
+  gap: 8px;
+}
+
+.ts-col-meta-pill {
+  flex-shrink: 0;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #eef2f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.ts-col-meta-pill.is-primary {
+  background: #e6f0ff;
+  color: #1d4ed8;
+}
+
+/* Hierarchical Account Tree */
+.ts-account-tree-scroll {
+  padding: 2px 8px 14px;
+}
+.ts-tree-row {
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  gap: 6px;
+  position: relative;
+  border-inline-start: 3px solid transparent;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.ts-tree-parent {
+  font-weight: 700;
+  color: #1e293b;
+  background: #f8fafd;
+  margin-bottom: 4px;
+}
+.ts-tree-parent:hover {
+  background: #eef4ff;
+}
+.ts-tree-row.active {
+  background: #edf4ff;
+  color: #14213d;
+  font-weight: 700;
+  border-inline-start-color: #2563eb;
+}
+.ts-tree-children {
+  padding-inline-start: 14px;
+  margin-inline-start: 12px;
+  border-inline-start: 1.5px solid #e2e8f2;
+  padding-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ts-web-main-frame.is-rtl .ts-tree-children {
+  padding-left: 0;
+  padding-right: 0;
+  padding-inline-start: 14px;
+}
+.ts-acc-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ts-acc-badge .iconfont {
+  font-size: 14px;
+  line-height: 1;
+}
+.ts-acc-badge.gold {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+.ts-acc-badge.blue {
+  background: rgba(14, 165, 233, 0.12);
+  color: #0284c7;
+}
+.ts-tree-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: start;
+}
+.ts-tree-count-pill {
+  flex-shrink: 0;
+  min-width: 24px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.ts-tree-row.active .ts-tree-count-pill {
+  background: #2563eb;
+  color: #ffffff;
+}
+.ts-tree-count-pill.is-parent {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+.ts-tree-parent.active .ts-tree-count-pill.is-parent {
+  background: #14213d;
+  color: #ffffff;
+}
+
+/* Breadcrumb Navigation Bar */
+.ts-breadcrumb-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.ts-crumb-item {
+  border: 0;
+  background: transparent;
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.ts-crumb-item.is-parent {
+  color: #2563eb;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.ts-crumb-item.is-parent:hover {
+  background: #e8f1ff;
+  color: #1d4ed8;
+}
+.ts-crumb-item.is-current {
+  color: #14213d;
+  font-weight: 700;
+  min-width: 0;
+}
+.ts-crumb-item.is-scope {
+  color: #64748b;
+  font-weight: 600;
+  font-size: 12px;
+  min-width: 0;
+}
+.ts-crumb-sep {
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Subgroup Accordion Headers (Sticky only when multiple subgroups are displayed) */
+.ts-group-block + .ts-group-block {
+  margin-top: 8px;
+}
+.ts-group-header {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  background: #f1f5fb;
+  border: 1px solid #e4ebf5;
+  border-radius: 6px;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.ts-group-header:hover {
+  background: #e8effa;
+  border-color: #d4e0f2;
+}
+.ts-group-header.is-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.ts-group-left {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.ts-subgroup-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ts-subgroup-dot.blue {
+  background: #0ea5e9;
+}
+.ts-subgroup-dot.gold {
+  background: #f59e0b;
+}
+.ts-group-title-txt {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-group-count-badge {
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #d9e2ef;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ts-focus-sub-btn {
+  font-size: 13px;
+  font-weight: 700;
+  color: #2563eb;
+}
+.ts-focus-sub-btn:hover {
+  background: #e0edff;
+  color: #1d4ed8;
+}
+
+/* Single-Panel 3-Level Drill-Down Styles */
+.ts-drill-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.ts-drill-header {
+  height: 42px;
+  min-height: 42px;
+  padding: 0 10px;
+  gap: 6px;
+}
+.ts-drill-back-btn {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border: 1px solid #dce4f2;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.ts-drill-back-btn:hover {
+  background: #edf4ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+.ts-drill-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ts-drill-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ts-drill-card {
+  width: 100%;
+  border: 1px solid #e6ecf5;
+  border-inline-start: 3px solid transparent;
+  background: #ffffff;
+  border-radius: 7px;
+  padding: 9px 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-align: start;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.ts-drill-card:hover {
+  background: #f5f9ff;
+  border-color: #cbdcf5;
+  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.06);
+}
+.ts-drill-card.active {
+  background: #edf4ff;
+  border-color: #bfd7fe;
+  border-inline-start-color: #2563eb;
+}
+.ts-drill-card.is-main-account {
+  padding: 12px 11px;
+  background: #fbfcfe;
+  border-color: #dce6f5;
+}
+.ts-drill-card.is-main-account:hover {
+  background: #f0f6ff;
+  border-color: #93c5fd;
+}
+.ts-drill-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+.ts-drill-badge .iconfont {
+  font-size: 16px;
+}
+.ts-drill-card-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ts-drill-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #14213d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-drill-card-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-drill-chevron {
+  color: #94a3b8;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: color 0.14s ease, transform 0.14s ease;
+}
+.ts-drill-card:hover .ts-drill-chevron {
+  color: #2563eb;
+  transform: translateX(2px);
+}
+.ts-web-main-frame.is-rtl .ts-drill-card:hover .ts-drill-chevron {
+  transform: translateX(-2px);
+}
+
+/* Refined Vehicle Row States */
+.ts-device-cont {
+  border-inline-start: 3px solid transparent;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.ts-device-cont:hover {
+  background: #f7faff;
+}
+.ts-device-cont.active {
+  background: #edf4ff;
+  border-inline-start-color: #2563eb;
 }
 </style>
 
