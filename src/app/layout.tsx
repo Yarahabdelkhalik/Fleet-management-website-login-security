@@ -36,6 +36,16 @@ const BASE_PATH =
  * Clickjacking (`frame-ancestors`) is enforced via HTTP headers on server deployments
  * and via an explicit frame-busting guard on `/login`.
  */
+const EXTRA_FRAME_ORIGIN = (() => {
+  const raw = process.env.NEXT_PUBLIC_GPS_APP_URL?.trim();
+  if (!raw) return "";
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return "";
+  }
+})();
+
 const META_CSP = [
   "default-src 'self'",
   process.env.NODE_ENV === "development"
@@ -46,7 +56,7 @@ const META_CSP = [
   "media-src 'self' blob: https://d2ol7oe51mr4n9.cloudfront.net",
   "font-src 'self' data:",
   "connect-src 'self' https://script.google.com https://script.googleusercontent.com",
-  "frame-src 'self'",
+  EXTRA_FRAME_ORIGIN ? `frame-src 'self' ${EXTRA_FRAME_ORIGIN}` : "frame-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
