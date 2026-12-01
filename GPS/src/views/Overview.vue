@@ -5,29 +5,78 @@
     :class="{ 'ts-fullscreen-map': isMapExpanded, 'ts-show-map-labels': sceneSettings.showMapDeviceLabels, 'is-rtl': isRtl }"
     @click="closeFloatingMenus"
   >
-    <!-- TOP HEADER BAR (Minimal: Fox Logo, Language Switcher, Notifications) -->
+    <!-- TOP HEADER BAR (Exact TrackSolid Pro #3b7aff 60px navbar) -->
     <header v-show="!isMapExpanded" class="ts-navbar-header" @click.stop>
-      <div class="ts-logo-box" :title="t('tip.logo')" @click="switchTopNav('Monitor'); selectAccount('all')">
+      <div class="ts-logo-box" @click="switchTopNav('Monitor'); selectAccount('all')">
         <img class="ts-left-mouldings" :src="`${assetBase}tracksolid-ui/left-mouldings.png`" alt="" />
         <img class="ts-right-mouldings" :src="`${assetBase}tracksolid-ui/right-mouldings.png`" alt="" />
-        <img class="ts-logo-pro ts-fox-logo" :src="`${assetBase}fox-logo.png`" alt="Fox Fleet" />
+        <img class="ts-logo-pro" :src="`${assetBase}awa-branding/logo-dark.svg`" alt="AWA FLEET GUARDS" />
+      </div>
+
+      <ul class="ts-navbar-list">
+        <li
+          v-for="nav in tsTopNavItems"
+          :key="nav.key"
+          :class="{ 'active-nav': activeTopNav === nav.key }"
+          @click="switchTopNav(nav.key)"
+        >
+          <span class="iconfont" :class="nav.icon"></span>
+          <span>{{ nav.label }}</span>
+        </li>
+      </ul>
+
+      <!-- Global Quick Device Search Button & Popover -->
+      <div class="ts-global-search-anchor">
+        <button
+          type="button"
+          class="ts-advanced-search iconfont icon-search"
+          :title="t('top.quickSearchTitle')"
+          @click.stop="toggleGlobalSearchPopover"
+        ></button>
+
+        <div v-if="showGlobalSearchPopover" class="ts-top-popover ts-global-search-pop" @click.stop>
+          <div class="ts-pop-head">
+            <strong>{{ t('top.globalLookup') }}</strong>
+            <button type="button" class="ts-pop-close" @click="showGlobalSearchPopover = false">×</button>
+          </div>
+          <input
+            ref="globalSearchInputRef"
+            v-model="globalSearchQuery"
+            type="text"
+            class="ts-modal-input"
+            :placeholder="t('top.globalSearchPlaceholder')"
+          />
+          <div class="ts-global-results">
+            <div
+              v-for="v in globalSearchResults"
+              :key="v.key"
+              class="ts-global-hit"
+              @click="jumpToVehicleFromAnywhere(v)"
+            >
+              <div>
+                <strong>{{ v.name }}</strong>
+                <small>{{ v.imei }} · {{ v.accountName }}</small>
+              </div>
+              <span class="ts-hit-badge" :class="getVehicleStateClass(v)">{{ getDrawerStateTitle(v) }}</span>
+            </div>
+            <div v-if="globalSearchResults.length === 0" class="ts-pop-empty">{{ t('top.noMatchingDevices') }}</div>
+          </div>
+        </div>
       </div>
 
       <div class="ts-navbar-account-info">
-        <!-- Arabic / English Language Switcher (shown in standalone mode; hidden when embedded in parent website) -->
-        <div v-if="!isEmbeddedInParent" class="ts-lang-switcher" role="group" :aria-label="t('lang.label')">
+        <!-- Language Switcher (English / العربية) -->
+        <div class="ts-lang-switcher" role="group" :aria-label="t('lang.label')">
           <button
             type="button"
             class="ts-lang-btn"
             :class="{ active: currentLang === 'en' }"
-            :title="t('tip.langEn')"
             @click="switchLanguage('en')"
           >English</button>
           <button
             type="button"
             class="ts-lang-btn"
             :class="{ active: currentLang === 'ar' }"
-            :title="t('tip.langAr')"
             @click="switchLanguage('ar')"
           >العربية</button>
         </div>
@@ -66,6 +115,53 @@
             </div>
           </div>
         </div>
+
+        <div class="ts-nav-item ts-coin-item" :title="t('top.creditsTitle')">
+          <span class="iconfont icon-coin"></span>
+          <span class="ts-coin-num">0</span>
+        </div>
+
+        <!-- User Account Dropdown Menu -->
+        <div class="ts-nav-anchor">
+          <div class="ts-nav-item ts-user-dropdown" @click.stop="toggleUserMenuPopover">
+            <span>{{ getAccountDisplayName('fox.co', 'fox.co') }}</span>
+            <span class="iconfont icon-dropdown"></span>
+          </div>
+          <div v-if="showUserMenuPopover" class="ts-top-popover ts-user-menu-pop" @click.stop>
+            <button type="button" class="ts-menu-row" @click="openGlobalSettingsPage('profile'); showUserMenuPopover = false">
+              <i class="iconfont icon-setting"></i>
+              <span>{{ t('top.personalSettings') }}</span>
+            </button>
+            <button type="button" class="ts-menu-row" @click="openDashboardSettingsDrawer(); showUserMenuPopover = false">
+              <i class="iconfont icon-configure"></i>
+              <span>{{ t('top.dashboardSetting') }}</span>
+            </button>
+            <button type="button" class="ts-menu-row" @click="openGlobalSettingsPage('messages'); showUserMenuPopover = false">
+              <i class="iconfont icon-messages"></i>
+              <span>{{ t('top.messageCenter', { count: derivedAlertItems.length }) }}</span>
+            </button>
+            <button type="button" class="ts-menu-row" @click="openAccountEditModal('fox.co'); showUserMenuPopover = false">
+              <i class="iconfont icon-edits"></i>
+              <span>{{ t('top.accountInfo') }}</span>
+            </button>
+            <button type="button" class="ts-menu-row disabled" disabled :title="t('top.mailPushDisabled')">
+              <i class="iconfont icon-messages"></i>
+              <span>{{ t('top.mailPushSetting') }}</span>
+            </button>
+            <button type="button" class="ts-menu-row disabled" disabled :title="t('top.commandsDisabled')">
+              <i class="iconfont icon-command1"></i>
+              <span>{{ t('top.commandsMgmt') }}</span>
+            </button>
+            <button type="button" class="ts-menu-row" @click="openGlobalSettingsPage('help'); showUserMenuPopover = false">
+              <i class="iconfont icon-help"></i>
+              <span>{{ t('top.help') }}</span>
+            </button>
+            <button type="button" class="ts-menu-row" @click="showToast(t('top.sessionManaged')); showUserMenuPopover = false">
+              <i class="iconfont icon-logout"></i>
+              <span>{{ t('top.exitSystem') }}</span>
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -85,7 +181,6 @@
           type="button"
           class="ts-rail-item"
           :class="{ active: activeLeftRail === item.key }"
-          :title="t('tip.rail.' + item.key)"
           @click="handleLeftRailClick(item.key)"
         >
           <span class="ts-rail-icon-wrap">
@@ -95,169 +190,120 @@
         </button>
       </nav>
 
-      <!-- LEFT RAIL MODULE A: OBJECTS (Single Tall Drill-Down Panel: Accounts → Subgroups → Vehicles) -->
+      <!-- LEFT RAIL MODULE A: OBJECTS (Approved Dual Account List + Device List) -->
       <div
         v-show="!isMapExpanded && !isDevicePanelCollapsed && activeLeftRail === 'Objects'"
         class="ts-left-panels-card"
       >
-        <aside
-          class="ts-device-col ts-drill-panel fleet-sidebar fleet-vehicle-sidebar"
-          :style="devicePanelStyle"
-        >
-          <!-- Compact Top Navigation & Breadcrumb Bar -->
-          <div class="ts-col-header ts-breadcrumb-bar ts-drill-header" :aria-label="currentDevicePanelTitle">
+        <!-- COLUMN 1: ACCOUNT LIST -->
+        <aside v-show="!isAccountPanelCollapsed" class="ts-account-col fleet-sidebar fleet-account-sidebar">
+          <div class="ts-col-header">
+            <span class="ts-col-title">{{ t('accounts.title') }}</span>
+          </div>
+
+          <div class="ts-account-search-row">
+            <div class="ts-input-wrap ts-customer-input">
+              <input
+                v-model="accountSearch"
+                type="text"
+                :placeholder="t('accounts.searchPlaceholder')"
+              />
+              <i class="iconfont icon-search ts-input-suffix"></i>
+            </div>
             <button
-              v-if="drillLevel !== 'accounts'"
               type="button"
-              class="ts-drill-back-btn"
-              :title="t('breadcrumb.back')"
-              @click="goBackDrillLevel"
+              class="ts-export-btn"
+              :title="t('accounts.exportCsvTitle')"
+              @click="exportCustomerVehiclesCsv"
             >
-              <span aria-hidden="true">{{ isRtl ? '→' : '←' }}</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
+                <path d="M5 15v4h14v-4" />
+              </svg>
             </button>
-
-            <nav class="ts-breadcrumb-nav">
-              <template v-if="drillLevel === 'accounts'">
-                <span class="ts-crumb-item is-current">{{ t('breadcrumb.allAccounts') }}</span>
-              </template>
-              <template v-else-if="drillLevel === 'subgroups'">
-                <button
-                  type="button"
-                  class="ts-crumb-item is-parent"
-                  :title="t('breadcrumb.allAccounts')"
-                  @click="goToAccountsLevel"
-                >
-                  {{ getAccountDisplayName('fox.co', 'fox.co') }}
-                </button>
-                <span class="ts-crumb-sep" aria-hidden="true">{{ isRtl ? '‹' : '›' }}</span>
-                <span class="ts-crumb-item is-current">{{ t('breadcrumb.allSubgroups') }}</span>
-              </template>
-              <template v-else>
-                <button
-                  type="button"
-                  class="ts-crumb-item is-parent"
-                  :title="t('breadcrumb.backToAccount', { account: getAccountDisplayName('fox.co', 'fox.co') })"
-                  @click="enterSubgroupsLevel"
-                >
-                  {{ getAccountDisplayName('fox.co', 'fox.co') }}
-                </button>
-                <span class="ts-crumb-sep" aria-hidden="true">{{ isRtl ? '‹' : '›' }}</span>
-                <span class="ts-crumb-item is-current" :title="currentSelectedSubgroupName">
-                  {{ currentSelectedSubgroupName }}
-                </span>
-              </template>
-            </nav>
-
-            <span class="ts-col-meta-pill is-primary">
-              {{ drillLevel === 'accounts' ? filteredMainAccounts.length : (drillLevel === 'subgroups' ? orderedFilteredAccounts.length : sidebarVehicles.length) }}
-            </span>
           </div>
 
-          <!-- STEP 1: MAIN ACCOUNTS LEVEL -->
-          <div v-if="drillLevel === 'accounts'" class="ts-drill-stage">
-            <div class="ts-account-search-row">
-              <div class="ts-input-wrap ts-customer-input">
-                <input
-                  v-model="mainAccountSearch"
-                  type="text"
-                  :placeholder="t('accounts.searchMainPlaceholder')"
-                />
-                <i class="iconfont icon-search ts-input-suffix"></i>
-              </div>
-              <button
-                type="button"
-                class="ts-export-btn"
-                :title="t('accounts.exportCsvTitle')"
-                @click="exportCustomerVehiclesCsv"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
-                  <path d="M5 15v4h14v-4" />
-                </svg>
-              </button>
+          <div class="ts-account-tree-scroll">
+            <!-- Root Account: fox.co -->
+            <div
+              class="ts-tree-row ts-tree-parent"
+              :class="{ active: selectedAccount === 'all' }"
+              @click="selectFoxRootAccount"
+            >
+              <span
+                class="ts-tree-caret"
+                :class="{ collapsed: !accountParentExpanded }"
+                @click.stop="accountParentExpanded = !accountParentExpanded"
+              >▾</span>
+              <i class="iconfont icon-account ts-acc-icon gold"></i>
+              <span class="ts-tree-label">{{ getAccountDisplayName('fox.co', 'fox.co') }}({{ foxRootStatsLabel }})</span>
+              <span class="ts-tree-actions" @click.stop>
+                <button
+                  type="button"
+                  class="ts-tree-act-btn"
+                  :title="t('accounts.detailsEditTitle')"
+                  @click="openAccountEditModal('fox.co')"
+                >
+                  <i class="iconfont icon-edits"></i>
+                </button>
+              </span>
             </div>
 
-            <div class="ts-drill-scroll">
-              <button
-                v-for="mainAcc in filteredMainAccounts"
-                :key="mainAcc.id"
-                type="button"
-                class="ts-drill-card is-main-account"
-                :data-main-account="mainAcc.id"
-                @click="enterSubgroupsLevel"
-              >
-                <span class="ts-acc-badge gold ts-drill-badge" aria-hidden="true">
-                  <i class="iconfont icon-account"></i>
-                </span>
-                <span class="ts-drill-card-body">
-                  <span class="ts-drill-card-title">{{ mainAcc.name }}</span>
-                  <span class="ts-drill-card-sub">
-                    {{ t('accounts.subgroupsBadge', { count: mainAcc.subgroupCount }) }} · {{ t('devices.vehiclesCount', { count: mainAcc.vehicleCount }) }}
-                  </span>
-                </span>
-                <span class="ts-tree-count-pill is-parent">{{ mainAcc.vehicleCount }}</span>
-                <span class="ts-drill-chevron" aria-hidden="true">{{ isRtl ? '‹' : '›' }}</span>
-              </button>
-
-              <p v-if="filteredMainAccounts.length === 0" class="ts-empty-state">{{ t('devices.emptyMatch') }}</p>
-            </div>
-          </div>
-
-          <!-- STEP 2: SUBGROUPS LEVEL -->
-          <div v-else-if="drillLevel === 'subgroups'" class="ts-drill-stage">
-            <div class="ts-account-search-row">
-              <div class="ts-input-wrap ts-customer-input">
-                <input
-                  v-model="accountSearch"
-                  type="text"
-                  :placeholder="t('accounts.searchSubgroupPlaceholder')"
-                />
-                <i class="iconfont icon-search ts-input-suffix"></i>
-              </div>
-              <button
-                type="button"
-                class="ts-export-btn"
-                :title="t('accounts.exportCsvTitle')"
-                @click="exportCustomerVehiclesCsv"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
-                  <path d="M5 15v4h14v-4" />
-                </svg>
-              </button>
-            </div>
-
-            <div class="ts-drill-scroll">
-              <button
+            <!-- 10 Child Accounts -->
+            <div v-if="accountParentExpanded || accountSearch.trim()" class="ts-tree-children">
+              <div
                 v-for="account in orderedFilteredAccounts"
                 :key="account.target"
-                type="button"
                 :data-account-target="account.target"
-                class="ts-drill-card"
+                class="ts-tree-row ts-tree-child"
                 :class="{ active: selectedAccount === account.target }"
-                :title="`${getAccountDisplayName(account.target, account.name)} (${formatAccountCountPair(account.target)})`"
-                @click="enterVehiclesLevel(account.target)"
+                @click="selectAccount(account.target)"
               >
-                <span
-                  class="ts-acc-badge ts-drill-badge"
+                <i
+                  class="iconfont icon-account ts-acc-icon"
                   :class="account.target === 'cam.fox' ? 'gold' : 'blue'"
-                  aria-hidden="true"
-                >
-                  <i class="iconfont icon-account"></i>
+                ></i>
+                <span class="ts-tree-label">{{ getAccountDisplayName(account.target, account.name) }}({{ formatAccountCountPair(account.target) }})</span>
+                <span class="ts-tree-actions" @click.stop>
+                  <button
+                    type="button"
+                    class="ts-tree-act-btn"
+                    :title="t('accounts.editTitle')"
+                    @click="openAccountEditModal(account.target)"
+                  >
+                    <i class="iconfont icon-edits"></i>
+                  </button>
                 </span>
-                <span class="ts-drill-card-body">
-                  <span class="ts-drill-card-title">{{ getAccountDisplayName(account.target, account.name) }}</span>
-                </span>
-                <span class="ts-tree-count-pill">{{ getAccountVehicleCount(account.target) }}</span>
-                <span class="ts-drill-chevron" aria-hidden="true">{{ isRtl ? '‹' : '›' }}</span>
-              </button>
-
-              <p v-if="orderedFilteredAccounts.length === 0" class="ts-empty-state">{{ t('devices.emptyMatch') }}</p>
+              </div>
             </div>
           </div>
 
-          <!-- STEP 3: VEHICLES / DEVICES LEVEL -->
-          <div v-else class="ts-drill-stage">
+          <button
+            type="button"
+            class="ts-mid-collapse-btn"
+            :title="t('accounts.collapseTitle')"
+            @click="toggleAccountPanel"
+          >
+            <span>◀</span>
+          </button>
+        </aside>
+
+        <button
+          v-if="isAccountPanelCollapsed"
+          type="button"
+          class="ts-mid-expand-btn"
+          :title="t('accounts.expandTitle')"
+          @click="toggleAccountPanel"
+        >
+          <span>▶</span>
+        </button>
+
+        <!-- COLUMN 2: SELECTED ACCOUNT DEVICE & GROUP PANEL -->
+        <aside class="ts-device-col fleet-sidebar fleet-vehicle-sidebar">
+          <div class="ts-col-header">
+            <span class="ts-col-title">{{ currentDevicePanelTitle }}</span>
+          </div>
+
           <div class="ts-device-search-row">
             <div class="ts-input-wrap">
               <input
@@ -278,7 +324,7 @@
           </div>
 
           <div class="ts-add-group-row">
-            <button type="button" class="ts-add-group-btn" :title="t('tip.addGroup')" @click="openAddGroupModal">
+            <button type="button" class="ts-add-group-btn" @click="openAddGroupModal">
               <i class="iconfont icon-adds"></i>
               <span>{{ t('devices.addGroup') }}</span>
             </button>
@@ -351,7 +397,7 @@
                   :title="t('devices.filterTitle')"
                   @click="showFilterPopover = !showFilterPopover; showSortPopover = false"
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
                   </svg>
                 </button>
@@ -426,39 +472,16 @@
             </div>
           </div>
 
-          <!-- Organized Subgroup / Group Accordions (Sticky headers when browsing multiple subgroups) -->
+          <!-- Group Accordions (Default group + any user-created custom groups) -->
           <div class="ts-group-container">
             <div class="ts-devices-scroll fleet-vehicle-list">
               <div v-for="grp in groupedDisplayedVehicles" :key="grp.id" class="ts-group-block">
-                <div
-                  class="ts-group-header"
-                  :class="{
-                    'is-sticky': groupedDisplayedVehicles.length > 1,
-                    'is-subgroup-hdr': grp.isSubgroup
-                  }"
-                  @click="toggleGroupExpand(grp.id)"
-                >
+                <div class="ts-group-header" @click="toggleGroupExpand(grp.id)">
                   <div class="ts-group-left">
                     <i class="iconfont icon-dropdown-down ts-group-chevron" :class="{ collapsed: !isGroupExpanded(grp.id) }"></i>
-                    <span
-                      v-if="grp.isSubgroup"
-                      class="ts-subgroup-dot"
-                      :class="grp.subgroupTarget === 'cam.fox' ? 'gold' : 'blue'"
-                      aria-hidden="true"
-                    ></span>
-                    <span class="ts-group-title-txt" :title="grp.name">{{ grp.name }}</span>
-                    <span class="ts-group-count-badge">{{ grp.vehicles.length }}</span>
+                    <span>{{ grp.name }}({{ grp.vehicles.length }})</span>
                   </div>
                   <div class="ts-group-right" @click.stop>
-                    <button
-                      v-if="grp.isSubgroup && grp.subgroupTarget"
-                      type="button"
-                      class="ts-tool-icon ts-focus-sub-btn"
-                      :title="t('devices.focusSubgroup')"
-                      @click="selectAccount(grp.subgroupTarget)"
-                    >
-                      <span aria-hidden="true">{{ isRtl ? '←' : '→' }}</span>
-                    </button>
                     <button
                       type="button"
                       class="ts-tool-icon"
@@ -515,94 +538,11 @@
                       <div class="ts-device-center">
                         <div class="ts-device-top">
                           <span class="ts-device-name" :title="vehicle.name">{{ vehicle.name }}</span>
-                          <!-- Custom Detailed Inline SVG Miniature Vehicle Fuel Tank Beside Vehicle Name -->
-                          <button
-                            type="button"
-                            class="ts-mini-fuel-tank"
-                            :class="getRowFuelInfo(vehicle).colorClass"
-                            :title="t('fuel.miniTankTooltip', { summary: getRowFuelInfo(vehicle).summaryText })"
-                            @click.stop="promptVehicleTankCapacity(vehicle)"
-                          >
-                            <svg class="ts-mini-tank-svg" viewBox="0 0 48 30" width="44" height="27" aria-hidden="true">
-                              <defs>
-                                <clipPath :id="'ft-clip-' + vehicle.key.replace(/[^a-zA-Z0-9_-]/g, '_')">
-                                  <rect x="4" y="9" width="40" height="17" rx="4.5" />
-                                </clipPath>
-                              </defs>
-                              <!-- Offset Filler Neck & Ribbed Fuel Cap (Top-Right) -->
-                              <path d="M31.5 7.5 L33 4.2 L38.8 4.2 L40.2 7.5 Z" fill="#94a3b8" stroke="#475569" stroke-width="1" stroke-linejoin="round" />
-                              <rect x="30.5" y="1.2" width="10.8" height="3.4" rx="1.2" :fill="getTankLiquidMetrics(vehicle).capFill" stroke="#334155" stroke-width="0.9" />
-                              <line x1="33.2" y1="1.6" x2="33.2" y2="4.2" stroke="rgba(255,255,255,0.55)" stroke-width="0.8" />
-                              <line x1="35.9" y1="1.6" x2="35.9" y2="4.2" stroke="rgba(255,255,255,0.55)" stroke-width="0.8" />
-                              <line x1="38.6" y1="1.6" x2="38.6" y2="4.2" stroke="rgba(255,255,255,0.55)" stroke-width="0.8" />
-                              <!-- Tank Outer Metallic Shell -->
-                              <rect x="2" y="7" width="44" height="21" rx="6" fill="#d8e0eb" :stroke="getTankLiquidMetrics(vehicle).border" stroke-width="1.5" />
-                              <!-- Inner Glass / Cutaway Tank Cavity -->
-                              <rect x="4" y="9" width="40" height="17" rx="4.5" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8" />
-                              <!-- Real Dynamic Fuel Liquid + Curved Surface Meniscus -->
-                              <g :clip-path="'url(#ft-clip-' + vehicle.key.replace(/[^a-zA-Z0-9_-]/g, '_') + ')'">
-                                <rect
-                                  v-if="getTankLiquidMetrics(vehicle).h > 0"
-                                  x="4"
-                                  :y="getTankLiquidMetrics(vehicle).y"
-                                  width="40"
-                                  :height="getTankLiquidMetrics(vehicle).h"
-                                  :fill="getTankLiquidMetrics(vehicle).fill"
-                                />
-                                <path
-                                  v-if="getTankLiquidMetrics(vehicle).h > 0"
-                                  :d="getTankLiquidMetrics(vehicle).wavePath"
-                                  :fill="getTankLiquidMetrics(vehicle).surface"
-                                  opacity="0.85"
-                                />
-                                <!-- Subtle Vertical Tank Glass Highlight -->
-                                <rect x="5.5" y="10" width="2.2" height="15" rx="1" fill="rgba(255,255,255,0.42)" />
-                              </g>
-                              <!-- Two Steel Mounting Straps Around Vehicle Tank -->
-                              <rect x="9.5" y="6.6" width="2.3" height="21.8" rx="0.8" fill="rgba(71,85,105,0.38)" />
-                              <rect x="36.2" y="6.6" width="2.3" height="21.8" rx="0.8" fill="rgba(71,85,105,0.38)" />
-                              <!-- Percentage Readout Pill Centered Inside Tank -->
-                              <rect x="13" y="12.5" width="22" height="10" rx="3" :fill="getTankLiquidMetrics(vehicle).pillBg" />
-                              <text
-                                x="24"
-                                y="19.8"
-                                text-anchor="middle"
-                                font-size="7.8"
-                                font-weight="800"
-                                :fill="getTankLiquidMetrics(vehicle).textFill"
-                                font-family="Segoe UI, Arial, sans-serif"
-                              >{{ getTankLiquidMetrics(vehicle).pctLabel }}</text>
-                            </svg>
-                            <span v-if="getRowFuelInfo(vehicle).hasReading && getRowFuelInfo(vehicle).liters !== null" class="ts-mini-tank-liters" dir="ltr">{{ getRowFuelInfo(vehicle).liters.toFixed(1) }} {{ t('fuel.litersUnit') }}</span>
-                          </button>
                           <span class="ts-devices-statetime">{{ getVehicleStatLabel(vehicle) }}</span>
                         </div>
                         <div class="ts-device-time">{{ getVehicleGpsTime(vehicle) }}</div>
-                        <div class="ts-device-foot" @click.stop>
-                          <div class="ts-mini-fuel-group">
-                            <!-- Compact Green Refueling / Fuel Increase Bell -->
-                            <button
-                              type="button"
-                              class="ts-card-btn ts-mini-fuel-bell refuel"
-                              :class="{ 'is-ringing': !!getVehicleActiveFuelAlert(vehicle.imei, 'refuel') }"
-                              :title="getVehicleFuelBellTitle(vehicle.imei, 'refuel')"
-                              @click="handleVehicleFuelBellClick(vehicle.imei, 'refuel')"
-                            >
-                              <i class="iconfont icon-smallbell"></i>
-                            </button>
-
-                            <!-- Compact Red Fuel Decrease Bell -->
-                            <button
-                              type="button"
-                              class="ts-card-btn ts-mini-fuel-bell drop"
-                              :class="{ 'is-ringing': !!getVehicleActiveFuelAlert(vehicle.imei, 'drop') }"
-                              :title="getVehicleFuelBellTitle(vehicle.imei, 'drop')"
-                              @click="handleVehicleFuelBellClick(vehicle.imei, 'drop')"
-                            >
-                              <i class="iconfont icon-smallbell"></i>
-                            </button>
-                          </div>
-
+                        <div class="ts-device-foot">
+                          <div class="ts-foot-spacer"></div>
                           <div class="ts-device-menu" @click.stop>
                             <button
                               type="button"
@@ -612,6 +552,14 @@
                               @click="toggleFleetFavorite(vehicle)"
                             >
                               <i class="iconfont icon-heart"></i>
+                            </button>
+                            <button
+                              type="button"
+                              class="ts-card-btn"
+                              :title="t('devices.editDevice')"
+                              @click="openDeviceEditModal(vehicle)"
+                            >
+                              <i class="iconfont icon-edits"></i>
                             </button>
                             <button
                               type="button"
@@ -654,8 +602,14 @@
                           <button type="button" class="ts-menu-row" @click="locateFleetVehicle(vehicle); openDeviceMenuKey = null">
                             <i class="iconfont icon-positionings"></i><span>{{ t('devices.locate') }}</span>
                           </button>
+                          <button type="button" class="ts-menu-row" @click="openDeviceEditModal(vehicle); openDeviceMenuKey = null">
+                            <i class="iconfont icon-edits"></i><span>{{ t('devices.edit') }}</span>
+                          </button>
                           <button type="button" class="ts-menu-row" @click="openShareModal(vehicle); openDeviceMenuKey = null">
                             <i class="iconfont icon-calendar"></i><span>{{ t('devices.commonAddrShare') }}</span>
+                          </button>
+                          <button type="button" class="ts-menu-row disabled" disabled :title="t('devices.commandDisabled')">
+                            <i class="iconfont icon-directive"></i><span>{{ t('devices.command') }}</span>
                           </button>
                         </div>
                       </div>
@@ -667,25 +621,7 @@
               <p v-if="displayedVehicles.length === 0" class="ts-empty-state">{{ t('devices.emptyMatch') }}</p>
             </div>
           </div>
-          </div>
         </aside>
-
-        <!-- DRAGGABLE VERTICAL RESIZE HANDLE FOR SINGLE NAVIGATION PANEL -->
-        <div
-          class="ts-account-resizer ts-device-resizer"
-          :class="{ 'is-dragging': isResizingDevicePanel }"
-          role="separator"
-          aria-orientation="vertical"
-          :aria-valuenow="devicePanelWidth"
-          :aria-valuemin="DEVICE_PANEL_MIN_WIDTH"
-          :aria-valuemax="getDevicePanelMaxWidth()"
-          :title="isRtl ? 'اسحب لتغيير عرض اللوحة (نقر مزدوج للإعادة)' : 'Drag to resize panel (double-click to reset)'"
-          @mousedown.prevent="startDevicePanelResize"
-          @touchstart.prevent="startDevicePanelResize"
-          @dblclick="resetDevicePanelWidth"
-        >
-          <span class="ts-resizer-grip" aria-hidden="true"></span>
-        </div>
       </div>
 
       <!-- LEFT RAIL MODULE B: ALERTS / EXCEPTIONS PANEL -->
@@ -965,7 +901,6 @@
               <button
                 type="button"
                 class="ts-map-layer-select"
-                :title="t('tip.mapStyle')"
                 @click="mapStyleDropdownOpen = !mapStyleDropdownOpen"
               >
                 <span>{{ activeBaseMap === 'satellite' ? t('map.satellite') : t('map.default') }}</span>
@@ -1008,24 +943,46 @@
             </div>
           </div>
 
-          <!-- Top-Right Vertical Floating Map Control Rail (Restored functional controls with bilingual hover tooltips) -->
-          <div class="ts-map-right-controls">
+          <!-- Top-Right Vertical Floating Map Control Rail (Exact TrackSolid Pro order & functions) -->
+          <div class="ts-map-right-controls" :class="{ 'shifted-left': !!(selectedFleetVehicle || showDashboardSettings) }">
             <button
               type="button"
-              class="ts-map-ctrl-btn ts-map-tip"
+              class="ts-map-ctrl-btn"
               :title="selectedFleetVehicle ? t('map.centerSelected') : t('map.fitVisible')"
-              :data-tooltip="selectedFleetVehicle ? t('map.centerSelected') : t('map.fitVisible')"
               @click="fitVisibleVehiclesOnMap"
             >
               <i class="iconfont icon-positionings"></i>
             </button>
+            <button
+              type="button"
+              class="ts-map-ctrl-btn is-disabled"
+              disabled
+              :title="t('map.poisDisabled')"
+            >
+              <i class="iconfont icon-pois"></i>
+            </button>
+            <button
+              type="button"
+              class="ts-map-ctrl-btn is-disabled"
+              disabled
+              :title="t('map.geofencesDisabled')"
+            >
+              <i class="iconfont icon-fences"></i>
+            </button>
+            <button
+              type="button"
+              class="ts-map-ctrl-btn is-disabled"
+              disabled
+              :title="t('map.clusteringDisabled')"
+            >
+              <i class="iconfont icon-polymerizations"></i>
+            </button>
             <div class="ts-map-toolbox-anchor" @click.stop>
               <button
                 type="button"
-                class="ts-map-ctrl-btn ts-map-tip"
+                class="ts-map-ctrl-btn"
                 :class="{ 'is-checked': showMapToolboxPopover || measureModeActive }"
                 :title="t('map.toolbox')"
-                :data-tooltip="t('map.toolbox')"
                 @click="showMapToolboxPopover = !showMapToolboxPopover"
               >
                 <i class="iconfont icon-toolbox"></i>
@@ -1033,55 +990,67 @@
               <div v-if="showMapToolboxPopover" class="ts-map-toolbox-popper">
                 <button
                   type="button"
-                  class="ts-map-ctrl-btn ts-map-tip ts-map-tip-bottom"
+                  class="ts-map-ctrl-btn"
                   :class="{ 'is-checked': measureModeActive }"
                   :title="t('map.measureTitle')"
-                  :data-tooltip="t('map.measureTitle')"
                   @click="toggleMeasureDistanceMode"
                 >
                   <i class="iconfont icon-measures"></i>
                 </button>
                 <button
                   type="button"
-                  class="ts-map-ctrl-btn ts-map-tip ts-map-tip-bottom"
+                  class="ts-map-ctrl-btn"
                   :class="{ 'is-checked': sceneSettings.showMapDeviceLabels }"
                   :title="t('map.toggleLabelsTitle')"
-                  :data-tooltip="t('map.toggleLabelsTitle')"
                   @click="sceneSettings.showMapDeviceLabels = !sceneSettings.showMapDeviceLabels; saveSceneSettings()"
                 >
                   <i class="iconfont icon-devicename"></i>
+                </button>
+                <button
+                  type="button"
+                  class="ts-map-ctrl-btn is-disabled"
+                  disabled
+                  :title="t('map.trafficDisabled')"
+                >
+                  <i class="iconfont icon-traffics"></i>
+                </button>
+                <button
+                  type="button"
+                  class="ts-map-ctrl-btn is-disabled"
+                  disabled
+                  :title="t('map.streetViewDisabled')"
+                >
+                  <i class="iconfont icon-streetscapes"></i>
                 </button>
               </div>
             </div>
             <button
               type="button"
-              class="ts-map-ctrl-btn ts-map-tip"
+              class="ts-map-ctrl-btn"
               :class="{ 'is-checked': activeBaseMap === 'satellite' }"
               :title="t('map.switchBaseMap')"
-              :data-tooltip="t('map.switchBaseMap')"
               @click="setBaseMapLayer(activeBaseMap === 'street' ? 'satellite' : 'street')"
             >
               <i class="iconfont icon-maptypes"></i>
             </button>
             <button
               type="button"
-              class="ts-map-ctrl-btn ts-map-tip"
+              class="ts-map-ctrl-btn"
               :class="{ 'is-checked': isMapExpanded }"
               :title="isMapExpanded ? t('map.exitFullscreen') : t('map.fullscreen')"
-              :data-tooltip="isMapExpanded ? t('map.exitFullscreen') : t('map.fullscreen')"
               @click="toggleMapExpand"
             >
               <i class="iconfont icon-mapfullscreen"></i>
             </button>
 
             <div class="ts-map-zoom-box">
-              <button type="button" class="ts-zoom-btn ts-map-tip" :title="t('map.zoomIn')" :data-tooltip="t('map.zoomIn')" @click="zoomIn">+</button>
-              <button type="button" class="ts-zoom-btn ts-map-tip" :title="t('map.zoomOut')" :data-tooltip="t('map.zoomOut')" @click="zoomOut">−</button>
+              <button type="button" class="ts-zoom-btn" :title="t('map.zoomIn')" @click="zoomIn">+</button>
+              <button type="button" class="ts-zoom-btn" :title="t('map.zoomOut')" @click="zoomOut">−</button>
             </div>
           </div>
 
           <!-- Bottom-Left Refresh Interval Selector Pill -->
-          <div class="ts-refresh-pill" :title="t('tip.refreshInterval')" @click.stop="showRefreshMenu = !showRefreshMenu">
+          <div class="ts-refresh-pill" @click.stop="showRefreshMenu = !showRefreshMenu">
             <span>{{ refreshIntervalSec > 0 ? refreshCountdown + t('unit.secShort') : t('map.manual') }}</span>
             <i class="iconfont icon-dropdown-down"></i>
             <div v-if="showRefreshMenu" class="ts-mini-popover ts-refresh-pop" @click.stop>
@@ -1190,6 +1159,332 @@
             </div>
           </div>
 
+          <!-- RIGHT SLIDE-OVER: DASHBOARD SETTING DRAWER (Exact replica of ts_04_dashboard_settings.png, Per-Account Isolated) -->
+          <aside v-if="showDashboardSettings" class="ts-detail-drawer ts-dash-settings-drawer" @click.stop>
+            <div class="ts-drawer-header">
+              <div class="ts-drawer-title-wrap">
+                <strong class="ts-drawer-name">{{ t('dash.title') }}</strong>
+                <span class="ts-drawer-imei">{{ t('dash.account', { name: dashboardSettingsTargetLabel }) }}</span>
+              </div>
+              <button type="button" class="ts-drawer-close" :title="t('dash.close')" @click="showDashboardSettings = false">
+                <i class="iconfont icon-close"></i>
+              </button>
+            </div>
+            <div class="ts-dash-tip-banner">
+              <span class="ts-info-badge">i</span>
+              <span>{{ t('dash.tipBanner') }} <strong>{{ dashboardSettingsTargetLabel }}</strong></span>
+            </div>
+
+            <div class="ts-drawer-body">
+              <section
+                v-for="(sec, idx) in dashboardDraft"
+                :key="sec.id"
+                class="ts-dash-sec-block"
+              >
+                <div class="ts-dash-sec-head">
+                  <div class="ts-dash-sec-left">
+                    <i
+                      class="iconfont icon-dropdown-down ts-group-chevron"
+                      :class="{ collapsed: !sec.open }"
+                      @click="sec.open = !sec.open"
+                    ></i>
+                    <input
+                      type="checkbox"
+                      :checked="isDashSectionAllChecked(sec)"
+                      :indeterminate.prop="isDashSectionIndeterminate(sec)"
+                      @change="toggleDashSectionAll(sec, $event.target.checked)"
+                    />
+                    <strong @click="sec.open = !sec.open">{{ getDashSectionTitle(sec.id, sec.title) }}</strong>
+                  </div>
+                  <div class="ts-dash-sec-order">
+                    <button type="button" class="ts-order-btn" :disabled="idx === 0" :title="t('dash.moveUp')" @click="moveDashSection(idx, -1)">↑</button>
+                    <button type="button" class="ts-order-btn" :disabled="idx === dashboardDraft.length - 1" :title="t('dash.moveDown')" @click="moveDashSection(idx, 1)">↓</button>
+                    <span class="ts-grip-dots" :title="t('dash.sectionOrder')">⋮⋮</span>
+                  </div>
+                </div>
+
+                <div v-show="sec.open" class="ts-dash-fields-list">
+                  <label v-for="f in sec.fields" :key="f.key" class="ts-dash-field-item">
+                    <input type="checkbox" v-model="f.enabled" @change="syncDashSectionParent(sec)" />
+                    <span>{{ getDashFieldLabel(f.key, f.label) }}</span>
+                  </label>
+                </div>
+              </section>
+            </div>
+
+            <footer class="ts-dash-footer">
+              <button type="button" class="ts-link-btn" @click="resetDashboardDraft">{{ t('common.reset') }}</button>
+              <div class="ts-dash-footer-right">
+                <button type="button" class="ts-btn-ghost" @click="showDashboardSettings = false">{{ t('common.cancel') }}</button>
+                <button type="button" class="ts-btn-primary" @click="saveDashboardSettings">{{ t('common.save') }}</button>
+              </div>
+            </footer>
+          </aside>
+
+          <!-- RIGHT SLIDE-OVER: VEHICLE DETAILS DRAWER (Controlled dynamically per-account by Dashboard Settings!) -->
+          <aside v-else-if="selectedFleetVehicle" class="ts-detail-drawer fleet-details-panel" @click.stop>
+            <div class="ts-drawer-header">
+              <div class="ts-drawer-title-wrap">
+                <strong class="ts-drawer-name">{{ selectedFleetVehicle.name }}</strong>
+                <span class="ts-drawer-imei">{{ selectedFleetVehicle.imei }} · {{ getAccountDisplayName(selectedFleetVehicle.accountTarget || 'fox.co', selectedFleetVehicle.accountName || 'fox.co') }}</span>
+              </div>
+              <button type="button" class="ts-drawer-close" :title="t('dash.close')" @click="closeFleetVehicleDetails">
+                <i class="iconfont icon-close"></i>
+              </button>
+            </div>
+
+            <div class="ts-drawer-body">
+              <!-- Always-on Movement Status + ACC + Speed Banner -->
+              <section class="ts-detail-card ts-status-banner-card">
+                <div class="ts-status-banner-left" :class="getVehicleStateClass(selectedFleetVehicle)">
+                  <i class="iconfont icon-moves ts-banner-arrow"></i>
+                  <strong class="ts-banner-state">{{ getDrawerStateTitle(selectedFleetVehicle) }}</strong>
+                  <span class="ts-banner-acc">({{ getDrawerAccText(selectedFleetVehicle) }})</span>
+                </div>
+                <div class="ts-status-banner-speed">
+                  <strong>{{ formatSpeedValue(getVehicleSpeedNum(selectedFleetVehicle)) }}</strong>
+                  <span>{{ sceneSettings.distanceUnit === 'mi' ? 'mph' : 'km/h' }}</span>
+                </div>
+              </section>
+
+              <!-- Dynamic Reorderable Sections from Per-Account Dashboard Settings -->
+              <template v-for="sec in activeDashboardSections" :key="sec.id">
+                <!-- LOCATION SECTION (Exact TrackSolid Pro: no section header title) -->
+                <section v-if="sec.id === 'location'" class="ts-detail-card">
+                  <template v-if="isDashFieldEnabled('location', 'address')">
+                    <div class="ts-field-label">{{ t('dash.f.address') }}</div>
+                    <div class="ts-address-val" dir="auto">
+                      {{ getDrawerAddress(selectedFleetVehicle) }}
+                    </div>
+                  </template>
+
+                  <template v-if="isDashFieldEnabled('location', 'coordinates')">
+                    <div class="ts-coord-header">
+                      <span class="ts-field-label">{{ t('dash.f.coordinates') }}</span>
+                      <label class="ts-unit-switch" @click.prevent="coordDmsMode = !coordDmsMode; saveSceneSettings(false)">
+                        <span>{{ t('drawer.unitSwitching') }}</span>
+                        <span class="ts-switch-track" :class="{ on: coordDmsMode }">
+                          <span class="ts-switch-thumb"></span>
+                        </span>
+                      </label>
+                    </div>
+                    <div class="ts-coord-val">
+                      {{ getFormattedCoordinates(selectedFleetVehicle) }}
+                    </div>
+                  </template>
+                </section>
+
+                <!-- DEVICE SECTION (Exact TrackSolid Pro Device card) -->
+                <section v-else-if="sec.id === 'device'" class="ts-detail-card">
+                  <h4 class="ts-card-section-title">{{ t('dash.sec.device') }}</h4>
+                  <div class="ts-kv-list">
+                    <div v-if="isDashFieldEnabled('device', 'gnss')" class="ts-kv-row">
+                      <span>{{ t('dash.f.gnss') }}</span>
+                      <strong>{{ selectedVehicleRawData.posType || 'GPS' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('device', 'satellites')" class="ts-kv-row">
+                      <span>{{ t('dash.f.satellites') }}</span>
+                      <strong>{{ selectedVehicleRawData.gpsNum ?? '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('device', 'signal')" class="ts-kv-row">
+                      <span>{{ t('dash.f.signal') }}</span>
+                      <strong class="ts-signal-cell">
+                        <span>{{ getSignalLabel(selectedVehicleRawData.gpsSignal) }}</span>
+                        <span class="ts-signal-bars" :class="getSignalClass(selectedVehicleRawData.gpsSignal)">
+                          <i></i><i></i><i></i><i></i>
+                        </span>
+                      </strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('device', 'camera') && selectedVehicleRawData.cameraStatus" class="ts-kv-row">
+                      <span>{{ t('dash.f.camera') }}</span>
+                      <strong>{{ selectedVehicleRawData.cameraStatus }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('device', 'storeCard') && selectedVehicleRawData.sdStatus" class="ts-kv-row">
+                      <span>{{ t('dash.f.storeCard') }}</span>
+                      <strong>{{ selectedVehicleRawData.sdStatus }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('device', 'lastOnline')" class="ts-kv-row">
+                      <span>{{ t('dash.f.lastOnline') }}</span>
+                      <strong>{{ getDrawerLastOnline(selectedFleetVehicle) }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('device', 'lastFix')" class="ts-kv-row">
+                      <span>{{ t('dash.f.lastFix') }}</span>
+                      <strong>{{ getVehicleGpsTime(selectedFleetVehicle) }}</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- TODAY'S ACTIVITY SECTION (Exact TrackSolid Pro Today's Activity card) -->
+                <section v-else-if="sec.id === 'activity'" class="ts-detail-card">
+                  <h4 class="ts-card-section-title">{{ t('dash.sec.activity') }}</h4>
+                  <div class="ts-kv-list">
+                    <div v-if="isDashFieldEnabled('activity', 'todayMileage')" class="ts-kv-row">
+                      <span>{{ t('dash.f.todayMileage') }}</span>
+                      <strong>{{ selectedVehicleRawData.todayMileage != null ? formatMileageDisplay(selectedVehicleRawData.todayMileage) : '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('activity', 'oil') && selectedVehicleRawData.oil != null && selectedVehicleRawData.oil !== ''" class="ts-kv-row">
+                      <span>{{ t('dash.f.oil') }}</span>
+                      <strong>{{ selectedVehicleRawData.oil }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('activity', 'externalVoltage')" class="ts-kv-row">
+                      <span>{{ t('dash.f.externalVoltage') }}</span>
+                      <strong>{{ formatBatteryVoltageDisplay(selectedVehicleRawData) }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('activity', 'battery') && selectedVehicleRawData.electQuantity != null && selectedVehicleRawData.electQuantity !== ''" class="ts-kv-row">
+                      <span>{{ t('dash.f.battery') }}</span>
+                      <strong>{{ selectedVehicleRawData.electQuantity }}%</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('activity', 'charging') && selectedVehicleRawData.chargeStatus != null && selectedVehicleRawData.chargeStatus !== ''" class="ts-kv-row">
+                      <span>{{ t('dash.f.charging') }}</span>
+                      <strong>{{ selectedVehicleRawData.chargeStatus }}</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- VEHICLE SECTION (Exact TrackSolid Pro 9-field Vehicle card) -->
+                <section v-else-if="sec.id === 'vehicle'" class="ts-detail-card">
+                  <h4 class="ts-card-section-title">{{ t('dash.sec.vehicle') }}</h4>
+                  <div class="ts-kv-list">
+                    <div v-if="isDashFieldEnabled('vehicle', 'driverName')" class="ts-kv-row">
+                      <span>{{ t('dash.f.driverName') }}</span>
+                      <strong>{{ selectedDeviceNotes.driverName || selectedDeviceInventory.driverName || '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'contactNumber')" class="ts-kv-row">
+                      <span>{{ t('dash.f.contactNumber') }}</span>
+                      <strong>{{ selectedDeviceNotes.driverPhone || selectedDeviceInventory.driverPhone || '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'idNumber')" class="ts-kv-row">
+                      <span>{{ t('dash.f.idNumber') }}</span>
+                      <strong>{{ selectedDeviceInventory.idNumber || '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'vehicleBrand')" class="ts-kv-row">
+                      <span>{{ t('dash.f.vehicleBrand') }}</span>
+                      <strong>{{ selectedDeviceInventory.vehicleBrand || '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'vehicleModel')" class="ts-kv-row">
+                      <span>{{ t('dash.f.vehicleModel') }}</span>
+                      <strong>{{ selectedDeviceInventory.mcType || selectedVehicleRawData.mcType || '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'plateNO')" class="ts-kv-row">
+                      <span>{{ t('dash.f.plateNO') }}</span>
+                      <strong>{{ selectedDeviceNotes.plateNumber || selectedDeviceInventory.vehicleNumber || '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'vin')" class="ts-kv-row">
+                      <span>{{ t('dash.f.vin') }}</span>
+                      <strong>{{ selectedDeviceNotes.vin || selectedDeviceInventory.carFrame || '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'sn')" class="ts-kv-row">
+                      <span>{{ t('dash.f.sn') }}</span>
+                      <strong>{{ selectedDeviceInventory.sn || selectedDeviceInventory.sim || '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'mileage')" class="ts-kv-row">
+                      <span>{{ t('dash.f.mileage') }}</span>
+                      <strong>{{ formatMileageDisplay(selectedVehicleRawData.currentMileage) }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicle', 'peopleCounter')" class="ts-kv-row">
+                      <span>{{ t('dash.f.peopleCounter') }}</span>
+                      <strong>{{ selectedVehicleRawData.peopleCounter ?? '-' }}</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- VEHICLE STATUS DATA (OBD/CAN) — shown only if device reports OBD data -->
+                <section v-else-if="sec.id === 'vehicleData' && hasVehicleStatusData(selectedVehicleRawData)" class="ts-detail-card">
+                  <h4 class="ts-card-section-title">{{ t('dash.sec.vehicleData') }}</h4>
+                  <div class="ts-kv-list">
+                    <div v-if="isDashFieldEnabled('vehicleData', 'lastUpdate')" class="ts-kv-row">
+                      <span>{{ t('dash.f.lastUpdate') }}</span>
+                      <strong>{{ getVehicleGpsTime(selectedFleetVehicle) }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicleData', 'odometer') && selectedVehicleRawData.currentMileage != null" class="ts-kv-row">
+                      <span>{{ t('dash.f.odometer') }}</span>
+                      <strong>{{ formatMileageDisplay(selectedVehicleRawData.currentMileage) }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('vehicleData', 'currentSpeed')" class="ts-kv-row">
+                      <span>{{ t('dash.f.currentSpeed') }}</span>
+                      <strong>{{ formatSpeedValue(getVehicleSpeedNum(selectedFleetVehicle)) }} {{ sceneSettings.distanceUnit === 'mi' ? 'mph' : 'km/h' }}</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- MORE (Extended Sensors) — shown only if device reports door/temp/AC data -->
+                <section v-else-if="sec.id === 'more' && hasExtendedSensorData(selectedVehicleRawData)" class="ts-detail-card">
+                  <h4 class="ts-card-section-title">{{ t('dash.sec.more') }}</h4>
+                  <div class="ts-kv-list">
+                    <div v-if="isDashFieldEnabled('more', 'humiture') && (selectedVehicleRawData.temp != null || selectedVehicleRawData.humidity != null)" class="ts-kv-row">
+                      <span>{{ t('dash.f.humiture') }}</span>
+                      <strong>{{ selectedVehicleRawData.temp ?? '-' }} / {{ selectedVehicleRawData.humidity ?? '-' }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('more', 'doorState') && selectedVehicleRawData.doorStatus != null" class="ts-kv-row">
+                      <span>{{ t('dash.f.doorState') }}</span>
+                      <strong>{{ selectedVehicleRawData.doorStatus }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('more', 'airConditioner') && selectedVehicleRawData.airConditioner != null" class="ts-kv-row">
+                      <span>{{ t('dash.f.airConditioner') }}</span>
+                      <strong>{{ selectedVehicleRawData.airConditioner }}</strong>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- TIRE PRESSURE MONITORING — default unchecked in TrackSolid Pro; shown if explicitly enabled -->
+                <section v-else-if="sec.id === 'tirePressure'" class="ts-detail-card">
+                  <h4 class="ts-card-section-title">{{ t('dash.sec.tirePressure') }}</h4>
+                  <div class="ts-kv-list">
+                    <div v-if="isDashFieldEnabled('tirePressure', 'tirePressure')" class="ts-kv-row">
+                      <span>{{ t('dash.f.tirePressure') }}</span>
+                      <strong>{{ selectedVehicleRawData.tirePressure || t('drawer.noTpms') }}</strong>
+                    </div>
+                    <div v-if="isDashFieldEnabled('tirePressure', 'tirePressureTime')" class="ts-kv-row">
+                      <span>{{ t('dash.f.tirePressureTime') }}</span>
+                      <strong>{{ selectedVehicleRawData.tirePressureTime || '-' }}</strong>
+                    </div>
+                  </div>
+                </section>
+              </template>
+            </div>
+
+            <!-- Sticky Bottom Action Bar (Exact TrackSolid Pro: Live disabled when Offline!) -->
+            <footer class="ts-drawer-footer">
+              <nav class="ts-drawer-actions" :aria-label="t('drawer.vehicleActions')">
+                <button
+                  type="button"
+                  class="ts-act-item"
+                  :class="isVehicleOnlineGroup(selectedFleetVehicle) ? 'active' : 'disabled'"
+                  :disabled="!isVehicleOnlineGroup(selectedFleetVehicle)"
+                  :title="isVehicleOnlineGroup(selectedFleetVehicle) ? t('drawer.liveTitle') : t('drawer.liveOfflineTitle')"
+                  @click="locateFleetVehicle(selectedFleetVehicle)"
+                >
+                  <i class="iconfont icon-positionings"></i>
+                  <span>{{ t('drawer.live') }}</span>
+                </button>
+                <button type="button" class="ts-act-item" :title="t('drawer.tracksTitle')" @click="openTrackForVehicle(selectedFleetVehicle)">
+                  <i class="iconfont icon-tracks"></i>
+                  <span>{{ t('drawer.tracks') }}</span>
+                </button>
+                <button type="button" class="ts-act-item" :title="t('drawer.deviceTitle')" @click="openDeviceEditModal(selectedFleetVehicle)">
+                  <i class="iconfont icon-journals"></i>
+                  <span>{{ t('drawer.device') }}</span>
+                </button>
+                <button type="button" class="ts-act-item disabled" disabled :title="t('drawer.commandTitle')">
+                  <i class="iconfont icon-directives"></i>
+                  <span>{{ t('devices.command') }}</span>
+                </button>
+                <button type="button" class="ts-act-item disabled" disabled :title="t('drawer.configureTitle')">
+                  <i class="iconfont icon-configure"></i>
+                  <span>{{ t('drawer.configure') }}</span>
+                </button>
+                <button type="button" class="ts-act-item" :title="t('drawer.shareTitle')" @click="openShareModal(selectedFleetVehicle)">
+                  <i class="iconfont icon-shares"></i>
+                  <span>{{ t('drawer.share') }}</span>
+                </button>
+              </nav>
+              <div class="ts-dashboard-btn-row">
+                <button type="button" class="ts-dashboard-setting-btn" @click.stop="openDashboardSettingsDrawer">
+                  {{ t('dash.title') }}
+                </button>
+              </div>
+            </footer>
+          </aside>
         </div>
       </section>
     </main>
@@ -1246,9 +1541,26 @@
           <button type="button" class="ts-btn-ghost" @click="devPageQuery = ''; devPageImeiQuery = ''; devPageModel = 'all'; devPageIncludeSub = true; subpageAccountFilter = 'all'; selectedDeviceImeis = []">{{ t('common.reset') }}</button>
         </div>
 
-        <!-- Active Group Action Bar -->
-        <div class="ts-dev-batch-ribbon ts-active-only-ribbon">
-          <button type="button" class="ts-batch-btn active-local" :title="t('devPage.setGroup')" @click="openBatchSetGroupModal">{{ t('devPage.setGroup') }}{{ selectedDeviceImeis.length > 0 ? ` (${selectedDeviceImeis.length})` : '' }}</button>
+        <!-- Row 2: Exact 3-Column TrackSolid Pro Batch Action Ribbon (ts_14_device_management.png) -->
+        <div class="ts-dev-batch-ribbon">
+          <div class="ts-batch-col">
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.importDevice') }}</button>
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.renew') }}</button>
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.sellMove') }}</button>
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.updateExp') }}</button>
+          </div>
+          <div class="ts-batch-col">
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.sendCommand') }}</button>
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.setWorkMode') }}</button>
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.batchSettings') }}</button>
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.bindDevice') }}</button>
+          </div>
+          <div class="ts-batch-col">
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.disable') }}</button>
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.enable') }}</button>
+            <button type="button" class="ts-batch-btn" disabled :title="t('devPage.cloudWriteDisabled')">{{ t('devPage.batchOps') }}</button>
+            <button type="button" class="ts-batch-btn active-local" @click="openBatchSetGroupModal">{{ t('devPage.setGroup') }}{{ selectedDeviceImeis.length > 0 ? ` (${selectedDeviceImeis.length})` : '' }}</button>
+          </div>
         </div>
 
         <!-- Row 3: Export & Export all right toolbar -->
@@ -1293,6 +1605,7 @@
                 <td>{{ row.expiration || '-' }}</td>
                 <td>{{ row.expiration || '-' }}</td>
                 <td class="ts-table-actions">
+                  <button type="button" class="ts-card-btn" :title="t('devices.edit')" @click="openDeviceEditByImei(row)"><i class="iconfont icon-edits"></i></button>
                   <button type="button" class="ts-card-btn" :title="t('devPage.monitorOnMap')" @click="jumpToImeiOnMap(row.imei)"><i class="iconfont icon-positionings"></i></button>
                   <button type="button" class="ts-card-btn" :title="t('devPage.copyImei')" @click="copyText(row.imei)"><i class="iconfont icon-copy"></i></button>
                 </td>
@@ -1348,6 +1661,8 @@
           </select>
           <button type="button" class="ts-btn-primary" @click="showToast(t('toast.showingAccounts', { count: filteredSubaccountRows.length }))">{{ t('common.search') }}</button>
           <button type="button" class="ts-btn-ghost" @click="accPageQuery = ''; accPageTypeFilter = 'all'; accTreeFocus = 'fox.co'">{{ t('common.reset') }}</button>
+          <button type="button" class="ts-btn-ghost" disabled :title="t('accPage.newAccountDisabled')">{{ t('accPage.newAccount') }}</button>
+          <button type="button" class="ts-btn-ghost" disabled :title="t('accPage.moveDisabled')">{{ t('accPage.move') }}</button>
           <button type="button" class="ts-btn-ghost" @click="exportSubaccountsCsv">{{ t('pb.exportCsv') }}</button>
         </div>
 
@@ -1382,6 +1697,10 @@
                 <td>{{ getAccountMergedField(acc.account, 'phone', acc.phone) || '-' }} {{ getAccountMergedField(acc.account, 'email', acc.email) ? ' / ' + getAccountMergedField(acc.account, 'email', acc.email) : '' }}</td>
                 <td class="ts-table-actions">
                   <button type="button" class="ts-card-btn" :title="t('nav.Monitor')" @click="switchTopNav('Monitor'); acc.account === 'fox.co' ? selectAccount('all') : selectAccount(acc.account)"><i class="iconfont icon-positioning"></i></button>
+                  <button type="button" class="ts-card-btn" :title="t('devices.edit')" @click="openAccountEditModal(acc.account)"><i class="iconfont icon-edits"></i></button>
+                  <button type="button" class="ts-card-btn" disabled :title="t('accPage.resetPwdDisabled')"><i class="iconfont icon-resrtpasswords" style="opacity:.35"></i></button>
+                  <button type="button" class="ts-card-btn" disabled :title="t('accPage.moveRowDisabled')"><i class="iconfont icon-user-switch" style="opacity:.35"></i></button>
+                  <button type="button" class="ts-card-btn" disabled :title="t('accPage.deleteDisabled')"><i class="iconfont icon-deletes" style="opacity:.35"></i></button>
                 </td>
               </tr>
             </tbody>
@@ -1403,6 +1722,10 @@
         <button type="button" class="ts-rail-item" :class="{ active: reportRailTab === 'my' }" @click="reportRailTab = 'my'">
           <span class="ts-rail-icon-wrap"><i class="iconfont icon-Oreport"></i></span>
           <span class="ts-rail-label">{{ t('rep.myReport') }}</span>
+        </button>
+        <button type="button" class="ts-rail-item" :class="{ active: reportRailTab === 'auto' }" @click="reportRailTab = 'auto'">
+          <span class="ts-rail-icon-wrap"><i class="iconfont icon-a-Autoreport"></i></span>
+          <span class="ts-rail-label">{{ t('rep.autoReport') }}</span>
         </button>
         <button type="button" class="ts-rail-item" :class="{ active: reportRailTab === 'task' }" @click="reportRailTab = 'task'">
           <span class="ts-rail-icon-wrap"><i class="iconfont icon-a-taskcenter"></i></span>
@@ -1516,6 +1839,7 @@
           <h3 style="margin:0;font-size:15px;color:#2f3b52;">{{ reportTabTitle }}</h3>
           <input v-model="reportQuery" type="text" class="ts-modal-input" style="max-width:220px" :placeholder="t('rep.filterPlaceholder')" />
           <button type="button" class="ts-btn-primary" @click="exportCurrentReportCsv">{{ t('pb.exportCsv') }}</button>
+          <span class="ts-readonly-pill">{{ t('rep.readonlyPill') }}</span>
         </div>
 
         <div class="ts-table-scroll">
@@ -2120,6 +2444,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
+const assetBase = import.meta.env.BASE_URL;
 import Chart from 'chart.js/auto';
 import L from 'leaflet';
 import { MarkerClusterGroup } from 'leaflet.markercluster';
@@ -2129,392 +2454,12 @@ import tracksolidDeviceIcons from '../assets/tracksolid-device-icons.json';
 import 'leaflet/dist/leaflet.css';
 import { currentLang, isRtl, setLanguage, t, getDashSectionTitle, getDashFieldLabel, localizeApiError } from '../i18n.js';
 
-
-// =====================================================================
-// FOX FUEL GAUGE (REAL DATA ONLY) & PERSISTENT FUEL ALERTS
-// =====================================================================
-const FUEL_CAPACITIES_KEY = 'fox-vehicle-tank-capacities';
-const FUEL_ALERTS_KEY = 'fox-fuel-alerts';
-
-const vehicleTankCapacities = ref({});
-try {
-  const savedCaps = JSON.parse(localStorage.getItem(FUEL_CAPACITIES_KEY) || '{}');
-  if (savedCaps && typeof savedCaps === 'object') vehicleTankCapacities.value = savedCaps;
-} catch {}
-
-const persistentFuelAlerts = ref([]);
-try {
-  const savedAlerts = JSON.parse(localStorage.getItem(FUEL_ALERTS_KEY) || '[]');
-  if (Array.isArray(savedAlerts)) persistentFuelAlerts.value = savedAlerts;
-} catch {}
-
-const openFuelAlertPopover = ref(null);
-const fuelCapacityDraft = ref('');
-const lastVehicleFuelReadings = new Map();
-
-const activeRefuelAlerts = computed(() =>
-  persistentFuelAlerts.value.filter(a => a.type === 'refuel' && !a.acknowledged)
-);
-const activeDropAlerts = computed(() =>
-  persistentFuelAlerts.value.filter(a => a.type === 'drop' && !a.acknowledged)
-);
-
-function persistFuelAlerts() {
-  try {
-    localStorage.setItem(FUEL_ALERTS_KEY, JSON.stringify(persistentFuelAlerts.value.slice(0, 100)));
-  } catch {}
-}
-
-function toggleFuelAlertPopover(kind) {
-  showGlobalSearchPopover.value = false;
-  showBellPopover.value = false;
-  showUserMenuPopover.value = false;
-  openFuelAlertPopover.value = null;
-  openFuelAlertPopover.value = openFuelAlertPopover.value === kind ? null : kind;
-}
-
-function acknowledgeFuelAlert(alertId) {
-  persistentFuelAlerts.value = persistentFuelAlerts.value.filter(a => a.id !== alertId);
-  persistFuelAlerts();
-  showToast(t('fuel.acknowledgedToast'));
-}
-
-function acknowledgeAllFuelAlerts(kind) {
-  persistentFuelAlerts.value = persistentFuelAlerts.value.filter(a => a.type !== kind);
-  persistFuelAlerts();
-  showToast(t('fuel.acknowledgedToast'));
-}
-
-function extractRawFuelReading(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const pctCandidates = [raw.fuelPercent, raw.oilPercent, raw.fuelPct];
-  for (const val of pctCandidates) {
-    if (val !== undefined && val !== null && val !== '') {
-      const n = Number(String(val).replace(/[^0-9.-]/g, ''));
-      if (Number.isFinite(n) && n >= 0 && n <= 100) return { kind: 'percent', value: n };
-    }
-  }
-  const genericCandidates = [raw.oil, raw.fuel, raw.fuelLevel, raw.oilLevel];
-  for (const val of genericCandidates) {
-    if (val !== undefined && val !== null && val !== '') {
-      const s = String(val).trim();
-      const n = Number(s.replace(/[^0-9.-]/g, ''));
-      if (!Number.isFinite(n) || n < 0) continue;
-      if (s.includes('%')) return { kind: 'percent', value: Math.min(100, n) };
-      if (/l$/i.test(s) || s.toLowerCase().includes('liter')) return { kind: 'liters', value: n };
-      if (n <= 100) return { kind: 'percent', value: n };
-      return { kind: 'liters', value: n };
-    }
-  }
-  return null;
-}
-
-function getVehicleFuelInfo(raw, imei) {
-  const key = String(imei || raw?.imei || '');
-  const capRaw = key ? Number(vehicleTankCapacities.value[key]) : NaN;
-  const capacityLiters = Number.isFinite(capRaw) && capRaw > 0 ? capRaw : null;
-  const reading = extractRawFuelReading(raw);
-
-  if (!reading) {
-    return {
-      hasReading: false,
-      percent: null,
-      liters: null,
-      capacityLiters,
-      colorClass: 'unavailable',
-      statusLabel: t('fuel.statusUnavailable'),
-      litersDisplay: t('fuel.sensorUnavailable'),
-      summaryText: t('fuel.statusUnavailable'),
-      popupText: t('fuel.statusUnavailable'),
-    };
-  }
-
-  let percent = null;
-  let liters = null;
-  if (reading.kind === 'percent') {
-    percent = Math.max(0, Math.min(100, reading.value));
-    if (capacityLiters !== null) {
-      liters = (percent / 100) * capacityLiters;
-    }
-  } else {
-    liters = reading.value;
-    if (capacityLiters !== null) {
-      percent = Math.max(0, Math.min(100, (liters / capacityLiters) * 100));
-    }
-  }
-
-  const hasDropAlert = activeDropAlerts.value.some(a => a.imei === key);
-  let colorClass = 'good';
-  let statusLabel = t('fuel.statusGood');
-  if ((percent !== null && percent < 20) || hasDropAlert) {
-    colorClass = 'critical';
-    statusLabel = t('fuel.statusCritical');
-  } else if (percent !== null && percent < 50) {
-    colorClass = 'decreasing';
-    statusLabel = t('fuel.statusDecreasing');
-  }
-
-  const unit = t('fuel.litersUnit');
-  const litersDisplay = liters !== null ? `${liters.toFixed(1)} ${unit}` : t('fuel.capacityNotSet');
-  const pctStr = percent !== null ? `${Math.round(percent)}%` : '--%';
-  const popupText = liters !== null ? `${pctStr} (${liters.toFixed(1)} ${unit}) · ${statusLabel}` : `${pctStr} · ${statusLabel}`;
-
-  return {
-    hasReading: true,
-    percent,
-    liters,
-    capacityLiters,
-    colorClass,
-    statusLabel,
-    litersDisplay,
-    summaryText: popupText,
-    popupText,
-  };
-}
-
-function evaluateVehicleFuelTelemetry(vehicle, imei, accountName) {
-  const key = String(imei || '');
-  if (!key) return;
-  const reading = extractRawFuelReading(vehicle);
-  if (!reading) return;
-  const prev = lastVehicleFuelReadings.get(key);
-  lastVehicleFuelReadings.set(key, reading);
-  if (!prev || prev.kind !== reading.kind) return;
-
-  const delta = reading.value - prev.value;
-  const threshold = reading.kind === 'percent' ? 3 : 5;
-  if (Math.abs(delta) < threshold) return;
-
-  const type = delta > 0 ? 'refuel' : 'drop';
-  const suffix = reading.kind === 'percent' ? '%' : ` ${t('fuel.litersUnit')}`;
-  const vehicleName = String(savedFleetNames[key] || vehicle.deviceName || vehicle.driverName || key);
-  const ts = addTwoHoursToGpsTime(String(vehicle.gpsTime || new Date().toISOString().replace('T', ' ').slice(0, 19)));
-
-  const alreadyPending = persistentFuelAlerts.value.some(
-    a => a.imei === key && a.type === type && !a.acknowledged && a.currText === `${reading.value.toFixed(1)}${suffix}`
-  );
-  if (alreadyPending) return;
-
-  persistentFuelAlerts.value = [
-    {
-      id: `${type}-${key}-${Date.now()}`,
-      type,
-      imei: key,
-      vehicleName,
-      accountName: accountName || 'Fox',
-      prevText: `${prev.value.toFixed(1)}${suffix}`,
-      currText: `${reading.value.toFixed(1)}${suffix}`,
-      time: ts,
-      acknowledged: false,
-    },
-    ...persistentFuelAlerts.value,
-  ];
-  persistFuelAlerts();
-}
-
-function getPopupVehicleStatusInfo(raw) {
-  const lat = Number(raw?.lat);
-  const lng = Number(raw?.lng);
-  if (Number(lat) === 0 && Number(lng) === 0) {
-    return { cls: 'offline', label: t('state.inactive') };
-  }
-  const st = String(raw?.status ?? '');
-  const spd = Number(raw?.speed);
-  const acc = String(raw?.accStatus ?? '');
-  if (st === '0' || st.toLowerCase() === 'offline') {
-    return { cls: 'offline', label: t('state.offline') };
-  }
-  if (Number.isFinite(spd) && spd > 0) {
-    return { cls: 'online', label: t('state.moving') };
-  }
-  if (acc === '1') {
-    return { cls: 'idling', label: t('state.idling') };
-  }
-  return { cls: 'parking', label: t('state.parked') };
-}
-
-const selectedVehicleFuelInfo = computed(() => {
-  vehicleListVersion.value;
-  vehicleTankCapacities.value;
-  persistentFuelAlerts.value;
-  currentLang.value;
-  if (!selectedFleetVehicle.value) {
-    return getVehicleFuelInfo(null, '');
-  }
-  return getVehicleFuelInfo(selectedVehicleRawData.value, selectedFleetVehicle.value.imei);
-});
-
-
-function getRowFuelInfo(vehicle) {
-  vehicleListVersion.value;
-  vehicleTankCapacities.value;
-  persistentFuelAlerts.value;
-  currentLang.value;
-  const raw = vehicle?.marker?.options?.vehicleData || null;
-  return getVehicleFuelInfo(raw, vehicle?.imei || '');
-}
-
-function getTankLiquidMetrics(vehicle) {
-  const info = getRowFuelInfo(vehicle);
-  const pct = info.hasReading && info.percent !== null ? Math.max(0, Math.min(100, info.percent)) : 0;
-  const h = Number(((pct / 100) * 17).toFixed(2));
-  const y = Number((26 - h).toFixed(2));
-  const wavePath = `M4 ${y} Q14 ${(y - 1.3).toFixed(2)} 24 ${y} T44 ${y} L44 ${(y + 2.2).toFixed(2)} L4 ${(y + 2.2).toFixed(2)} Z`;
-  const palette = {
-    good: { fill: '#22c55e', surface: '#86efac', border: '#15803d', capFill: '#16a34a', pillBg: 'rgba(15, 23, 42, 0.72)', textFill: '#ffffff' },
-    decreasing: { fill: '#f59e0b', surface: '#fde68a', border: '#c2410c', capFill: '#ea580c', pillBg: 'rgba(15, 23, 42, 0.72)', textFill: '#ffffff' },
-    critical: { fill: '#ef4444', surface: '#fca5a5', border: '#b91c1c', capFill: '#dc2626', pillBg: 'rgba(15, 23, 42, 0.76)', textFill: '#ffffff' },
-    unavailable: { fill: 'transparent', surface: 'transparent', border: '#64748b', capFill: '#64748b', pillBg: 'rgba(226, 232, 240, 0.88)', textFill: '#475569' },
-  }[info.colorClass] || { fill: 'transparent', surface: 'transparent', border: '#64748b', capFill: '#64748b', pillBg: 'rgba(226, 232, 240, 0.88)', textFill: '#475569' };
-
-  return {
-    pct,
-    h,
-    y,
-    wavePath,
-    pctLabel: info.percent !== null ? `${Math.round(info.percent)}%` : '--%',
-    ...palette,
-  };
-}
-
-function getVehicleActiveFuelAlert(imei, type) {
-  const key = String(imei || '');
-  if (!key) return null;
-  return persistentFuelAlerts.value.find(a => a.imei === key && a.type === type && !a.acknowledged) || null;
-}
-
-function getVehicleFuelBellTitle(imei, type) {
-  const alert = getVehicleActiveFuelAlert(imei, type);
-  if (type === 'refuel') {
-    return alert
-      ? t('fuel.bellRefuelActive', { prev: alert.prevText, curr: alert.currText })
-      : t('fuel.bellRefuelIdle');
-  }
-  return alert
-    ? t('fuel.bellDropActive', { prev: alert.prevText, curr: alert.currText })
-    : t('fuel.bellDropIdle');
-}
-
-function handleVehicleFuelBellClick(imei, type) {
-  const alert = getVehicleActiveFuelAlert(imei, type);
-  if (!alert) return;
-  acknowledgeFuelAlert(alert.id);
-}
-
-function promptVehicleTankCapacity(vehicle) {
-  const imei = String(vehicle?.imei || '');
-  if (!imei) return;
-  const current = vehicleTankCapacities.value[imei];
-  const input = window.prompt(
-    t('fuel.promptCapacity', { name: vehicle.name || imei }),
-    current ? String(current) : ''
-  );
-  if (input === null) return;
-  const trimmed = input.trim();
-  if (!trimmed) {
-    const next = { ...vehicleTankCapacities.value };
-    delete next[imei];
-    vehicleTankCapacities.value = next;
-    try { localStorage.setItem(FUEL_CAPACITIES_KEY, JSON.stringify(vehicleTankCapacities.value)); } catch {}
-    refreshOpenPopupsForLanguage();
-    showToast(t('fuel.capacityCleared'));
-    return;
-  }
-  const val = Number(trimmed);
-  if (!Number.isFinite(val) || val <= 0) return;
-  vehicleTankCapacities.value = { ...vehicleTankCapacities.value, [imei]: val };
-  try { localStorage.setItem(FUEL_CAPACITIES_KEY, JSON.stringify(vehicleTankCapacities.value)); } catch {}
-  refreshOpenPopupsForLanguage();
-  showToast(t('fuel.capacitySaved', { liters: val }));
-}
-
-function saveSelectedVehicleTankCapacity() {
-  const imei = String(selectedFleetVehicle.value?.imei || '');
-  if (!imei) return;
-  const val = Number(fuelCapacityDraft.value);
-  if (!Number.isFinite(val) || val <= 0) return;
-  vehicleTankCapacities.value = { ...vehicleTankCapacities.value, [imei]: val };
-  try {
-    localStorage.setItem(FUEL_CAPACITIES_KEY, JSON.stringify(vehicleTankCapacities.value));
-  } catch {}
-  refreshOpenPopupsForLanguage();
-  showToast(t('fuel.capacitySaved', { liters: val }));
-}
-
-function clearSelectedVehicleTankCapacity() {
-  const imei = String(selectedFleetVehicle.value?.imei || '');
-  if (!imei) return;
-  const next = { ...vehicleTankCapacities.value };
-  delete next[imei];
-  vehicleTankCapacities.value = next;
-  fuelCapacityDraft.value = '';
-  try {
-    localStorage.setItem(FUEL_CAPACITIES_KEY, JSON.stringify(vehicleTankCapacities.value));
-  } catch {}
-  refreshOpenPopupsForLanguage();
-  showToast(t('fuel.capacityCleared'));
-}
-
-const assetBase = import.meta.env.BASE_URL;
-
-const GPS_API_BASE_URL = String(import.meta.env.VITE_GPS_API_BASE_URL || '').trim().replace(/\/+$/, '');
-function gpsApiUrl(path) {
-  return `${GPS_API_BASE_URL}${path}`;
-}
-
-const isEmbeddedInParent = typeof window !== 'undefined' && window.self !== window.top;
-
-const TRUSTED_PARENT_ORIGINS = new Set([
-  typeof window !== 'undefined' ? window.location.origin : '',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  'https://ganamhd8-collab.github.io',
-  'https://www.awafleetguards.com',
-  'https://awafleetguards.com',
-].filter(Boolean));
-
 function switchLanguage(lang) {
-  const safe = lang === 'ar' ? 'ar' : 'en';
-  if (currentLang.value === safe) return;
-  setLanguage(safe);
+  setLanguage(lang);
   refreshOpenPopupsForLanguage();
   refreshPlaybackPinPopups();
-  nextTick(() => {
-    requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
-  });
+  nextTick(() => setTimeout(() => mapInstance?.invalidateSize(), 120));
 }
-
-function handleParentLanguageMessage(event) {
-  if (typeof window === 'undefined' || window.parent === window) return;
-  if (event.source !== window.parent) return;
-  if (!TRUSTED_PARENT_ORIGINS.has(event.origin)) return;
-  const payload = event.data;
-  if (!payload || typeof payload !== 'object') return;
-  if (payload.type === 'awa-language-sync' && (payload.lang === 'en' || payload.lang === 'ar')) {
-    if (currentLang.value !== payload.lang) {
-      switchLanguage(payload.lang);
-    }
-  }
-}
-
-onMounted(() => {
-  if (typeof window === 'undefined') return;
-  window.addEventListener('message', handleParentLanguageMessage);
-  if (window.parent !== window && document.referrer) {
-    try {
-      const parentOrigin = new URL(document.referrer).origin;
-      if (TRUSTED_PARENT_ORIGINS.has(parentOrigin)) {
-        window.parent.postMessage({ type: 'awa-gps-ready' }, parentOrigin);
-      }
-    } catch {}
-  }
-});
-
-onUnmounted(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('message', handleParentLanguageMessage);
-  }
-});
 
 const billTabs = ['New card', 'New card to lifelong', 'Annual card', 'Lifelong card'];
 const activeBillTab = ref('Annual card');
@@ -2527,14 +2472,6 @@ const devicesMapRef = ref(null);
 const accountSearch = ref('');
 const vehicleSearch = ref('');
 const selectedFleetVehicle = ref(null);
-watch(selectedFleetVehicle, (v) => {
-  if (!v || !v.imei) {
-    fuelCapacityDraft.value = '';
-    return;
-  }
-  const existing = vehicleTankCapacities.value[String(v.imei)];
-  fuelCapacityDraft.value = existing ? String(existing) : '';
-});
 const vehicleListVersion = ref(0);
 const fleetFavorites = ref([]);
 const fleetHiddenVehicles = ref([]);
@@ -3058,11 +2995,11 @@ function buildOtherAccountPopup(vehicle, addressOverride = null) {
   const account = String(vehicle.accountName || vehicle.account || '');
   const driverName = String(savedFleetNames[vehicle.imei] || vehicle.deviceName || vehicle.imei || t('popup.unavailable'));
   const speedText = formatPopupSpeed(vehicle.speed);
+  const lat = Number(vehicle.lat);
+  const lng = Number(vehicle.lng);
   const gpsTime = addTwoHoursToGpsTime(String(vehicle.gpsTime || t('popup.unavailable')));
   const address = resolvePopupAddress(addressOverride || vehicle.locDesc || vehicle.address || t('popup.loadingAddress'));
   const dirAttr = isRtl.value ? 'rtl' : 'ltr';
-  const statusInfo = getPopupVehicleStatusInfo(vehicle);
-  const fuelInfo = getVehicleFuelInfo(vehicle, vehicle.imei);
 
   return `
     <div class="ts-leaflet-popup" dir="${dirAttr}">
@@ -3073,10 +3010,9 @@ function buildOtherAccountPopup(vehicle, addressOverride = null) {
       <div class="ts-popup-rows">
         <div><span>${t('popup.account')}</span> <strong>${account}</strong></div>
         <div><span>${t('popup.driverVehicle')}</span> <strong>${driverName}</strong></div>
-        <div><span>${t('popup.vehicleStatus')}</span> <strong class="ts-popup-pill ${statusInfo.cls}">${statusInfo.label}</strong></div>
-        <div><span>${t('popup.tankLevel')}</span> <strong class="ts-popup-pill fuel-${fuelInfo.colorClass}">${fuelInfo.popupText}</strong></div>
         <div><span>${t('popup.currentSpeed')}</span> <strong dir="ltr">${speedText}</strong></div>
         <div><span>${t('popup.address')}</span> <strong dir="auto">${address}</strong></div>
+        <div><span>${t('popup.coordinates')}</span> <strong dir="ltr">${lat.toFixed(6)}, ${lng.toFixed(6)}</strong></div>
         <div><span>${t('popup.lastGpsUpdate')}</span> <strong dir="ltr">${gpsTime}</strong></div>
       </div>
     </div>
@@ -3113,7 +3049,7 @@ async function loadOtherAccountVehicleAddress(marker) {
 
   try {
     const response = await fetch(
-      gpsApiUrl(`/api/geocode/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`)
+      `/api/geocode/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`
     );
 
     if (!response.ok) {
@@ -3202,11 +3138,9 @@ async function refreshOtherAccountVehicle(marker) {
     const imei = marker.options.vehicleImei;
 
     const response = await fetch(
-      gpsApiUrl(
-        '/api/tracksolid/other-account-device-location?account=' +
-        encodeURIComponent(account) +
-        '&imei=' + encodeURIComponent(imei)
-      )
+      '/api/tracksolid/other-account-device-location?account=' +
+      encodeURIComponent(account) +
+      '&imei=' + encodeURIComponent(imei)
     );
 
     if (!response.ok) {
@@ -3308,7 +3242,7 @@ async function loadOtherAccountVehicles() {
   otherAccountRefreshBusy = true;
 
   try {
-    const response = await fetch(gpsApiUrl('/api/tracksolid/other-account-locations'));
+    const response = await fetch('/api/tracksolid/other-account-locations');
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
@@ -3330,7 +3264,6 @@ async function loadOtherAccountVehicles() {
       const key = account + ':' + imei;
       currentKeys.add(key);
       recordSessionTrackPoint(key, lat, lng, vehicle.gpsTime);
-      evaluateVehicleFuelTelemetry(vehicle, imei, String(vehicle.accountName || account));
 
       let marker = otherAccountMarkers.find(item => item.options.vehicleKey === key);
 
@@ -3415,11 +3348,14 @@ onUnmounted(() => {
 function buildVehiclePopup(data, address) {
   const imei = String(data.imei || '');
   const title = String((imei && savedFleetNames[imei]) || data.driverName || t('popup.unknown'));
+  const latNum = Number(data.lat);
+  const lngNum = Number(data.lng);
+  const coords = Number.isFinite(latNum) && Number.isFinite(lngNum)
+    ? `${latNum.toFixed(6)}, ${lngNum.toFixed(6)}`
+    : `${data.lat}, ${data.lng}`;
   const speedText = formatPopupSpeed(data.speed);
   const resolvedAddress = resolvePopupAddress(address);
   const dirAttr = isRtl.value ? 'rtl' : 'ltr';
-  const statusInfo = getPopupVehicleStatusInfo(data);
-  const fuelInfo = getVehicleFuelInfo(data, imei);
   return `
     <div class="ts-leaflet-popup" dir="${dirAttr}">
       <div class="ts-popup-head">
@@ -3428,10 +3364,9 @@ function buildVehiclePopup(data, address) {
       </div>
       <div class="ts-popup-rows">
         <div><span>${t('popup.driverVehicle')}</span> <strong>${title}</strong></div>
-        <div><span>${t('popup.vehicleStatus')}</span> <strong class="ts-popup-pill ${statusInfo.cls}">${statusInfo.label}</strong></div>
-        <div><span>${t('popup.tankLevel')}</span> <strong class="ts-popup-pill fuel-${fuelInfo.colorClass}">${fuelInfo.popupText}</strong></div>
         <div><span>${t('popup.currentSpeed')}</span> <strong dir="ltr">${speedText}</strong></div>
         <div><span>${t('popup.address')}</span> <strong dir="auto">${resolvedAddress}</strong></div>
+        <div><span>${t('popup.coordinates')}</span> <strong dir="ltr">${coords}</strong></div>
         <div><span>${t('popup.lastGpsUpdate')}</span> <strong dir="ltr">${data.gpsTime}</strong></div>
       </div>
     </div>
@@ -3440,12 +3375,12 @@ function buildVehiclePopup(data, address) {
 
 function refreshOpenPopupsForLanguage() {
   realVehicleMarkers.forEach(marker => {
-    if (!marker || !marker.options?.vehicleData || !marker.isPopupOpen?.()) return;
+    if (!marker || !marker.options?.vehicleData) return;
     const addr = marker.options.vehicleAddress || marker.options.vehicleData.locDesc || t('popup.clickForAddress');
     marker.setPopupContent(buildVehiclePopup(marker.options.vehicleData, addr));
   });
   otherAccountMarkers.forEach(marker => {
-    if (!marker || !marker.options?.vehicleData || !marker.isPopupOpen?.()) return;
+    if (!marker || !marker.options?.vehicleData) return;
     const addr = marker.options.vehicleAddress || marker.options.vehicleData.locDesc || marker.options.vehicleData.address || t('popup.loadingAddress');
     marker.setPopupContent(buildOtherAccountPopup(marker.options.vehicleData, addr));
   });
@@ -3479,7 +3414,7 @@ async function loadVehicleAddress(marker) {
     });
 
     const response = await fetch(
-      gpsApiUrl(`/api/geocode/reverse?${params.toString()}`)
+      `/api/geocode/reverse?${params.toString()}`
     );
 
     const result = await response.json();
@@ -3527,7 +3462,7 @@ async function refreshSelectedVehicle(marker) {
     const imei = marker.options.vehicleImei;
 
     const response = await fetch(
-      gpsApiUrl(`/api/tracksolid/device-location?imei=${encodeURIComponent(imei)}`)
+      `/api/tracksolid/device-location?imei=${encodeURIComponent(imei)}`
     );
 
     if (!response.ok) {
@@ -3629,7 +3564,7 @@ async function loadBus100Vehicles() {
   vehicleRefreshInProgress = true;
 
   try {
-    const response = await fetch(gpsApiUrl('/api/tracksolid/bus100-locations'));
+    const response = await fetch('/api/tracksolid/bus100-locations');
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
@@ -3654,7 +3589,6 @@ async function loadBus100Vehicles() {
 
       currentVehicles.add(imei);
       recordSessionTrackPoint(imei, lat, lng, vehicle.gpsTime);
-      evaluateVehicleFuelTelemetry(vehicle, imei, 'Bus100');
 
       let marker = realVehicleMarkers.find(
         item => item.options.vehicleImei === imei
@@ -4254,200 +4188,6 @@ const activeTopNav = ref('Monitor');
 const activeLeftRail = ref('Objects');
 const isAccountPanelCollapsed = ref(false);
 const isDevicePanelCollapsed = ref(false);
-
-// Single-Panel 3-Level Drill-Down Navigation State ('accounts' -> 'subgroups' -> 'vehicles')
-const drillLevel = ref('accounts');
-const mainAccountSearch = ref('');
-
-const filteredMainAccounts = computed(() => {
-  vehicleListVersion.value;
-  const q = mainAccountSearch.value.trim().toLowerCase();
-  const rootName = getAccountDisplayName('fox.co', 'fox.co');
-  const list = [
-    {
-      id: 'fox.co',
-      name: rootName,
-      subgroupCount: accountOptions.length,
-      vehicleCount: foxRootLoadedCount.value,
-    },
-  ];
-  if (!q) return list;
-  return list.filter(a => a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q));
-});
-
-function goToAccountsLevel() {
-  drillLevel.value = 'accounts';
-  selectAccount('all');
-}
-
-function enterSubgroupsLevel() {
-  drillLevel.value = 'subgroups';
-  selectAccount('all');
-}
-
-function enterVehiclesLevel(target) {
-  drillLevel.value = 'vehicles';
-  selectAccount(target);
-}
-
-function goBackDrillLevel() {
-  if (drillLevel.value === 'vehicles') {
-    enterSubgroupsLevel();
-  } else if (drillLevel.value === 'subgroups') {
-    goToAccountsLevel();
-  }
-}
-
-// Single Resizable Navigation Panel (responsive viewport limits, session-persisted, LTR & RTL aware)
-const DEVICE_PANEL_MIN_WIDTH = 220;
-const DEVICE_PANEL_DEFAULT_WIDTH = 350;
-const DEVICE_PANEL_MAX_VIEWPORT_RATIO = 0.72;
-const DEVICE_PANEL_STORAGE_KEY = 'awa_gps_single_panel_width';
-
-const MIN_MAP_RESERVED_WIDTH = 200;
-const CHROME_RESERVED_WIDTH = 94;
-
-function loadRawSessionWidth(key) {
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      const saved = window.sessionStorage.getItem(key);
-      if (saved !== null) {
-        const num = Number(saved);
-        if (Number.isFinite(num)) return num;
-      }
-    }
-  } catch {}
-  return null;
-}
-
-const devicePanelWidth = ref(DEVICE_PANEL_DEFAULT_WIDTH);
-
-function getViewportWidthSafe() {
-  return typeof window !== 'undefined' && window.innerWidth > 0 ? window.innerWidth : 1440;
-}
-
-function getDevicePanelMaxWidth() {
-  const vw = getViewportWidthSafe();
-  const available = Math.floor(vw - CHROME_RESERVED_WIDTH - MIN_MAP_RESERVED_WIDTH);
-  const ratioCap = Math.floor(vw * DEVICE_PANEL_MAX_VIEWPORT_RATIO);
-  return Math.max(DEVICE_PANEL_MIN_WIDTH, Math.min(ratioCap, available));
-}
-
-function clampDevicePanelWidth(width) {
-  const num = Number(width);
-  if (!Number.isFinite(num)) return DEVICE_PANEL_DEFAULT_WIDTH;
-  return Math.round(Math.min(getDevicePanelMaxWidth(), Math.max(DEVICE_PANEL_MIN_WIDTH, num)));
-}
-
-{
-  const savedDev = loadRawSessionWidth(DEVICE_PANEL_STORAGE_KEY);
-  if (savedDev !== null) {
-    devicePanelWidth.value = clampDevicePanelWidth(savedDev);
-  }
-}
-
-const isResizingDevicePanel = ref(false);
-let panelResizeRafId = null;
-let activePanelResizeCleanup = null;
-
-const devicePanelStyle = computed(() => ({
-  width: `${devicePanelWidth.value}px`,
-  flexBasis: `${devicePanelWidth.value}px`,
-  minWidth: `${devicePanelWidth.value}px`,
-}));
-
-function persistPanelWidth(key, width) {
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      window.sessionStorage.setItem(key, String(width));
-    }
-  } catch {}
-}
-
-function scheduleMapResizeInvalidate() {
-  if (panelResizeRafId !== null) return;
-  panelResizeRafId = requestAnimationFrame(() => {
-    panelResizeRafId = null;
-    mapInstance?.invalidateSize({ animate: false });
-  });
-}
-
-function startDevicePanelResize(event) {
-  if (typeof window === 'undefined' || isDevicePanelCollapsed.value) return;
-
-  const startX = event.touches ? event.touches[0].clientX : event.clientX;
-  const startWidth = devicePanelWidth.value;
-
-  isResizingDevicePanel.value = true;
-  document.body.classList.add('ts-col-resizing');
-
-  const onMove = (moveEvent) => {
-    const clientX = moveEvent.touches ? moveEvent.touches[0].clientX : moveEvent.clientX;
-    const delta = isRtl.value ? (startX - clientX) : (clientX - startX);
-    const nextWidth = clampDevicePanelWidth(startWidth + delta);
-    if (nextWidth !== devicePanelWidth.value) {
-      devicePanelWidth.value = nextWidth;
-      scheduleMapResizeInvalidate();
-    }
-  };
-
-  const onEnd = () => {
-    isResizingDevicePanel.value = false;
-    document.body.classList.remove('ts-col-resizing');
-    window.removeEventListener('mousemove', onMove);
-    window.removeEventListener('mouseup', onEnd);
-    window.removeEventListener('touchmove', onMove);
-    window.removeEventListener('touchend', onEnd);
-    window.removeEventListener('touchcancel', onEnd);
-    activePanelResizeCleanup = null;
-    persistPanelWidth(DEVICE_PANEL_STORAGE_KEY, devicePanelWidth.value);
-    nextTick(() => {
-      requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
-    });
-  };
-
-  activePanelResizeCleanup = onEnd;
-  window.addEventListener('mousemove', onMove);
-  window.addEventListener('mouseup', onEnd);
-  window.addEventListener('touchmove', onMove, { passive: true });
-  window.addEventListener('touchend', onEnd);
-  window.addEventListener('touchcancel', onEnd);
-}
-
-function resetDevicePanelWidth() {
-  devicePanelWidth.value = clampDevicePanelWidth(DEVICE_PANEL_DEFAULT_WIDTH);
-  persistPanelWidth(DEVICE_PANEL_STORAGE_KEY, devicePanelWidth.value);
-  nextTick(() => {
-    requestAnimationFrame(() => mapInstance?.invalidateSize({ animate: false }));
-  });
-}
-
-function handleWindowResizeForPanels() {
-  const clampedDev = clampDevicePanelWidth(devicePanelWidth.value);
-  if (clampedDev !== devicePanelWidth.value) {
-    devicePanelWidth.value = clampedDev;
-    scheduleMapResizeInvalidate();
-  }
-}
-
-onMounted(() => {
-  if (typeof window !== 'undefined') {
-    window.addEventListener('resize', handleWindowResizeForPanels);
-  }
-});
-
-onUnmounted(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('resize', handleWindowResizeForPanels);
-  }
-  if (activePanelResizeCleanup) {
-    activePanelResizeCleanup();
-  }
-  if (panelResizeRafId !== null) {
-    cancelAnimationFrame(panelResizeRafId);
-    panelResizeRafId = null;
-  }
-});
 const isDefaultGroupExpanded = ref(true);
 const statusTab = ref('all');
 const sortAsc = ref(true);
@@ -4662,7 +4402,7 @@ async function ensureSubaccountsLoaded() {
   if (subaccountsApiCache.value || subaccountsLoading.value) return;
   subaccountsLoading.value = true;
   try {
-    const res = await fetch(gpsApiUrl('/api/tracksolid/subaccounts'));
+    const res = await fetch('/api/tracksolid/subaccounts');
     if (res.ok) {
       const json = await res.json();
       if (Array.isArray(json.result)) {
@@ -4680,7 +4420,7 @@ async function ensureInventoryLoaded() {
   if (inventoryFetchedOnce || inventoryLoading.value) return;
   inventoryLoading.value = true;
   try {
-    const res = await fetch(gpsApiUrl('/api/tracksolid/all-devices'));
+    const res = await fetch('/api/tracksolid/all-devices');
     if (res.ok) {
       const json = await res.json();
       const list = json?.result?.devices;
@@ -4710,6 +4450,7 @@ const tsTopNavItems = computed(() => [
   { key: 'Report', label: t('nav.Report'), icon: 'icon-reports' },
   { key: 'Device', label: t('nav.Device'), icon: 'icon-devices' },
   { key: 'Account', label: t('nav.Account'), icon: 'icon-account' },
+  { key: 'Video', label: t('nav.Video'), icon: 'icon-video' },
   { key: 'Fleet', label: t('nav.Fleet'), icon: 'icon-fleet' },
 ]);
 
@@ -5320,21 +5061,10 @@ const orderedFilteredAccounts = computed(() => {
     });
 });
 
-const foxRootLoadedCount = computed(() => {
-  vehicleListVersion.value;
-  return realVehicleMarkers.length + otherAccountMarkers.length;
-});
-
 const foxRootStatsLabel = computed(() => {
   vehicleListVersion.value;
   const totalLoaded = realVehicleMarkers.length + otherAccountMarkers.length;
   return t('accounts.stockTotal', { stock: 71, total: totalLoaded > 0 ? Math.max(351, totalLoaded) : 351 });
-});
-
-const currentSelectedSubgroupName = computed(() => {
-  if (selectedAccount.value === 'all') return t('breadcrumb.allSubgroups');
-  const acc = accountOptions.find(item => item.target === selectedAccount.value);
-  return getAccountDisplayName(selectedAccount.value, acc ? acc.name : selectedAccountName.value);
 });
 
 const currentDevicePanelTitle = computed(() => {
@@ -5503,44 +5233,8 @@ const displayedVehicles = computed(() => {
 });
 
 const groupedDisplayedVehicles = computed(() => {
-  // When viewing the Main Account ("all"), preserve the real Main Account → Subgroups → Vehicles hierarchy
-  // instead of flattening all subgroups into one "Default group".
-  if (selectedAccount.value === 'all') {
-    const subgroupBuckets = new Map();
-    displayedVehicles.value.forEach(v => {
-      const target = v.marker?.options?.vehicleAccount || 'HK-Bus100';
-      if (!subgroupBuckets.has(target)) {
-        const accMeta = accountOptions.find(a => a.target === target);
-        subgroupBuckets.set(target, {
-          id: `sub::${target}`,
-          subgroupTarget: target,
-          name: getAccountDisplayName(target, accMeta ? accMeta.name : (v.accountName || target)),
-          isDefault: true,
-          isSubgroup: true,
-          vehicles: [],
-        });
-      }
-      subgroupBuckets.get(target).vehicles.push(v);
-    });
-
-    return Array.from(subgroupBuckets.values()).sort((a, b) => {
-      const ia = tsAccountDisplayOrder.indexOf(a.subgroupTarget);
-      const ib = tsAccountDisplayOrder.indexOf(b.subgroupTarget);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-  }
-
-  // When a single Subgroup is selected, show its vehicles (and any user-created custom groups within it).
-  const customMap = new Map(
-    customGroups.value.map(g => [g.id, { id: g.id, name: g.name, isDefault: false, isSubgroup: false, vehicles: [] }])
-  );
-  const defGroup = {
-    id: 'default',
-    name: customGroups.value.length > 0 ? t('devices.defaultGroup') : currentSelectedSubgroupName.value,
-    isDefault: true,
-    isSubgroup: false,
-    vehicles: [],
-  };
+  const customMap = new Map(customGroups.value.map(g => [g.id, { id: g.id, name: g.name, isDefault: false, vehicles: [] }]));
+  const defGroup = { id: 'default', name: t('devices.defaultGroup'), isDefault: true, vehicles: [] };
 
   displayedVehicles.value.forEach(v => {
     const gid = deviceGroupAssignments.value[v.imei];
@@ -5548,8 +5242,7 @@ const groupedDisplayedVehicles = computed(() => {
     else defGroup.vehicles.push(v);
   });
 
-  const activeCustom = Array.from(customMap.values()).filter(g => g.vehicles.length > 0 || customGroups.value.length > 0);
-  return [defGroup, ...activeCustom];
+  return [defGroup, ...customMap.values()];
 });
 
 const areAllFilteredHidden = computed(() =>
@@ -6310,7 +6003,7 @@ async function loadHistoricalTrack() {
   playbackVehicleImei.value = v.imei;
 
   try {
-    const url = gpsApiUrl(`/api/tracksolid/device-track?imei=${encodeURIComponent(v.imei)}&beginTime=${encodeURIComponent(beginUtc)}&endTime=${encodeURIComponent(endUtc)}`);
+    const url = `/api/tracksolid/device-track?imei=${encodeURIComponent(v.imei)}&beginTime=${encodeURIComponent(beginUtc)}&endTime=${encodeURIComponent(endUtc)}`;
     const res = await fetch(url);
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -6359,7 +6052,7 @@ async function lookupPlaybackPointAddress(idx, pt) {
   if (!pt) return;
   playbackPointAddresses.value = { ...playbackPointAddresses.value, [idx]: t('pb.loading') };
   try {
-    const res = await fetch(gpsApiUrl(`/api/geocode/reverse?lat=${pt.lat}&lon=${pt.lng}`));
+    const res = await fetch(`/api/geocode/reverse?lat=${pt.lat}&lon=${pt.lng}`);
     const json = await res.json();
     playbackPointAddresses.value = {
       ...playbackPointAddresses.value,
@@ -8207,26 +7900,24 @@ function exportCustomerVehiclesCsv() {
   position: relative;
   flex: 0 0 245px;
   width: 245px;
-  min-width: 115px;
+  min-width: 245px;
   border-right: 1px solid #eef1f7;
   background: #ffffff;
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
 }
 
 .ts-device-col.fleet-sidebar {
   position: relative;
   flex: 0 0 335px;
   width: 335px;
-  min-width: 180px;
+  min-width: 335px;
   border-right: 0;
   background: #ffffff;
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
 }
 
 .ts-col-header {
@@ -8251,14 +7942,8 @@ function exportCustomerVehiclesCsv() {
 .ts-account-search-row {
   display: flex;
   align-items: center;
-  padding: 0 10px 10px;
+  padding: 0 14px 10px;
   gap: 0;
-  min-width: 0;
-}
-
-.ts-customer-input {
-  flex: 1 1 0;
-  min-width: 0;
 }
 
 .ts-device-search-row {
@@ -8368,7 +8053,7 @@ function exportCustomerVehiclesCsv() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-inline-end: 4px;
+  margin-right: 3px;
   transition: transform 0.18s;
 }
 
@@ -8381,8 +8066,8 @@ function exportCustomerVehiclesCsv() {
 }
 
 .ts-acc-icon {
-  font-size: 17px;
-  margin-inline-end: 7px;
+  font-size: 15px;
+  margin-right: 6px;
   flex-shrink: 0;
 }
 
@@ -8495,24 +8180,22 @@ function exportCustomerVehiclesCsv() {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 2px 10px 10px;
-  gap: 4px;
+  padding: 2px 14px 10px;
+  gap: 6px;
 }
 
 .ts-status-tabs {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   flex-wrap: nowrap;
 }
 
 .ts-stat-pill {
   border: 0;
   background: transparent;
-  padding: 3px 4px;
-  min-height: 26px;
-  border-radius: 5px;
+  padding: 3px 6px;
+  border-radius: 4px;
   font-size: 12px;
   color: #4a597a;
   display: inline-flex;
@@ -8534,36 +8217,32 @@ function exportCustomerVehiclesCsv() {
 
 .ts-stat-pill.stat-online .iconfont {
   color: #4bce2f;
-  font-size: 16px;
-  line-height: 1;
+  font-size: 13px;
 }
 
 .ts-stat-pill.stat-fav .iconfont {
   color: #ff607b;
-  font-size: 16px;
-  line-height: 1;
+  font-size: 13px;
 }
 
 .ts-stat-pill.stat-offline .iconfont {
   color: #4a597a;
-  font-size: 16px;
-  line-height: 1;
+  font-size: 13px;
 }
 
 .ts-list-tools {
   display: flex;
   align-items: center;
-  gap: 1px;
-  flex-shrink: 0;
+  gap: 4px;
 }
 
 .ts-tool-icon {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border: 0;
   background: transparent;
   color: #4a597a;
-  border-radius: 5px;
+  border-radius: 4px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -8579,8 +8258,7 @@ function exportCustomerVehiclesCsv() {
 }
 
 .ts-tool-icon .iconfont {
-  font-size: 17px;
-  line-height: 1;
+  font-size: 15px;
 }
 
 /* Group Accordion & Scrollable Device Cards */
@@ -8767,12 +8445,12 @@ function exportCustomerVehiclesCsv() {
 }
 
 .ts-device-name {
-  padding-inline-end: 8px;
+  padding-right: 8px;
   box-sizing: border-box;
   flex: 1 1 auto;
   min-width: 0;
   font-weight: 700;
-  text-align: start;
+  text-align: left;
   font-size: 13.5px;
   line-height: 17px;
   color: #2f3b52;
@@ -8801,10 +8479,8 @@ function exportCustomerVehiclesCsv() {
 .ts-device-foot {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  row-gap: 2px;
   width: 100%;
 }
 
@@ -8815,38 +8491,27 @@ function exportCustomerVehiclesCsv() {
 .ts-device-menu {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.ts-mini-fuel-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  gap: 10px;
 }
 
 .ts-card-btn {
   border: 0;
   background: transparent;
-  min-width: 28px;
-  height: 28px;
-  padding: 4px;
-  border-radius: 5px;
+  padding: 2px;
   color: #6c7a96;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color 0.15s;
 }
 
 .ts-card-btn .iconfont {
-  font-size: 18px;
-  line-height: 1;
+  font-size: 15px;
 }
 
 .ts-card-btn:hover {
   color: #3b7aff;
-  background: #eef4ff;
 }
 
 .ts-follow-btn .iconfont {
@@ -8862,8 +8527,8 @@ function exportCustomerVehiclesCsv() {
 }
 
 .ts-device-right {
-  width: 28px;
-  margin-top: 9px;
+  width: 24px;
+  margin-top: 11px;
   display: flex;
   justify-content: center;
   flex-shrink: 0;
@@ -9103,14 +8768,8 @@ function exportCustomerVehiclesCsv() {
   background: #ffffff;
   border-radius: 4px;
   box-shadow: 0 2px 6px rgba(24, 39, 75, 0.14);
-  overflow: visible;
+  overflow: hidden;
   margin-top: 2px;
-}
-.ts-map-zoom-box .ts-zoom-btn:first-child {
-  border-radius: 4px 4px 0 0;
-}
-.ts-map-zoom-box .ts-zoom-btn:last-child {
-  border-radius: 0 0 4px 4px;
 }
 
 .ts-zoom-btn {
@@ -10624,20 +10283,10 @@ function exportCustomerVehiclesCsv() {
   right: auto;
   left: 8px;
 }
-.ts-web-main-frame.is-rtl .ts-account-col.fleet-sidebar {
-  border-right: 0;
-  border-left: 1px solid #eef1f7;
-}
-.ts-web-main-frame.is-rtl .ts-mid-collapse-btn {
-  right: auto;
-  left: 0;
-  border-radius: 0 6px 6px 0;
-  transform: translateY(-50%) scaleX(-1);
-}
+.ts-web-main-frame.is-rtl .ts-mid-collapse-btn,
 .ts-web-main-frame.is-rtl .ts-mid-expand-btn {
   right: auto;
-  left: auto;
-  border-radius: 6px 0 0 6px;
+  left: -10px;
   transform: scaleX(-1);
 }
 .ts-web-main-frame.is-rtl .ts-outer-collapse-btn {
@@ -10688,856 +10337,5 @@ function exportCustomerVehiclesCsv() {
 }
 .ts-web-main-frame.is-rtl .ts-menu-row {
   text-align: right;
-}
-
-/* =====================================================================
-   FOX LOGO, PERSISTENT FUEL ALERTS, POPUP PILLS & FUEL TANK GAUGE
-   ===================================================================== */
-.ts-fox-logo {
-  max-height: 44px;
-  max-width: 144px;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  display: block;
-}
-
-.ts-fuel-alerts-bar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-inline-end: 8px;
-}
-.ts-fuel-alert-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 30px;
-  padding: 0 9px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-.ts-fuel-alert-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-.ts-fuel-alert-btn.refuel .ts-fuel-alert-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #2eb886;
-}
-.ts-fuel-alert-btn.drop .ts-fuel-alert-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #ef4444;
-}
-.ts-fuel-alert-badge {
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-}
-.ts-fuel-alert-btn.refuel .ts-fuel-alert-badge { background: #16a34a; }
-.ts-fuel-alert-btn.drop .ts-fuel-alert-badge { background: #dc2626; }
-
-@keyframes foxFuelPulseGreen {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 184, 134, 0.75); transform: scale(1); }
-  50% { box-shadow: 0 0 0 8px rgba(46, 184, 134, 0); transform: scale(1.04); }
-}
-@keyframes foxFuelPulseRed {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.85); transform: scale(1); }
-  50% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); transform: scale(1.06); }
-}
-.ts-fuel-alert-btn.refuel.is-ringing {
-  background: rgba(22, 163, 74, 0.32);
-  border-color: #4ade80;
-  animation: foxFuelPulseGreen 1.4s infinite;
-}
-.ts-fuel-alert-btn.drop.is-ringing {
-  background: rgba(220, 38, 38, 0.42);
-  border-color: #f87171;
-  animation: foxFuelPulseRed 1.15s infinite;
-}
-
-.ts-fuel-alert-pop {
-  width: 340px;
-}
-.ts-fuel-alert-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px;
-  border-radius: 6px;
-  margin-bottom: 6px;
-  border: 1px solid #e5eaf3;
-}
-.ts-fuel-alert-row.refuel { background: #f0fdf4; border-color: #bbf7d0; }
-.ts-fuel-alert-row.drop { background: #fef2f2; border-color: #fecaca; }
-.ts-fuel-alert-info {
-  flex: 1;
-  min-width: 0;
-  cursor: pointer;
-}
-.ts-fuel-alert-info strong {
-  display: block;
-  font-size: 12px;
-  color: #1f2d4d;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ts-fuel-alert-info small {
-  display: block;
-  font-size: 11px;
-  color: #5b6982;
-}
-.ts-ack-btn {
-  padding: 4px 8px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-.ts-btn-danger {
-  background: #dc2626;
-  color: #ffffff;
-  border: 0;
-  border-radius: 4px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.ts-btn-danger:hover { background: #b91c1c; }
-
-/* Popup Status & Color-Coded Tank Level Pills */
-:deep(.ts-popup-pill) {
-  display: inline-block;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-}
-:deep(.ts-popup-pill.online) { background: #dcfce7; color: #15803d; }
-:deep(.ts-popup-pill.idling) { background: #fef3c7; color: #b45309; }
-:deep(.ts-popup-pill.parking) { background: #e0f2fe; color: #0369a1; }
-:deep(.ts-popup-pill.offline) { background: #f1f5f9; color: #475569; }
-:deep(.ts-popup-pill.fuel-good) { background: #dcfce7; color: #15803d; }
-:deep(.ts-popup-pill.fuel-decreasing) { background: #ffedd5; color: #c2410c; }
-:deep(.ts-popup-pill.fuel-critical) { background: #fee2e2; color: #b91c1c; }
-:deep(.ts-popup-pill.fuel-unavailable) { background: #f1f5f9; color: #64748b; }
-
-/* Reference-Inspired Prominent Vertical Colored Fuel Tank Gauge */
-.ts-fuel-gauge-card {
-  background: #f8fafc;
-}
-.ts-fuel-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-.ts-fuel-status-pill {
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-}
-.ts-fuel-status-pill.good { background: #dcfce7; color: #15803d; }
-.ts-fuel-status-pill.decreasing { background: #ffedd5; color: #c2410c; }
-.ts-fuel-status-pill.critical { background: #fee2e2; color: #b91c1c; }
-.ts-fuel-status-pill.unavailable { background: #e2e8f0; color: #475569; }
-
-.ts-fuel-gauge-layout {
-  display: flex;
-  align-items: stretch;
-  gap: 12px;
-}
-.ts-fuel-tank-shell {
-  position: relative;
-  flex: 0 0 112px;
-  height: 196px;
-  border-radius: 18px;
-  border: 3px solid #9aa4b2;
-  background: #eceff4;
-  overflow: hidden;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.06);
-}
-.ts-fuel-tank-liquid {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  transition: height 0.45s ease, background-color 0.3s ease;
-}
-.ts-fuel-tank-liquid.good { background: linear-gradient(180deg, #34d399 0%, #2eb886 100%); }
-.ts-fuel-tank-liquid.decreasing { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%); }
-.ts-fuel-tank-liquid.critical { background: linear-gradient(180deg, #f87171 0%, #ef4444 100%); }
-.ts-fuel-tank-liquid.unavailable { background: transparent; }
-
-.ts-fuel-tank-ticks {
-  position: absolute;
-  inset: 12px 6px 12px 6px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  pointer-events: none;
-  z-index: 2;
-}
-.ts-fuel-tank-ticks span {
-  font-size: 9px;
-  font-weight: 700;
-  color: #64748b;
-  line-height: 1;
-}
-.ts-fuel-tank-readout {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  min-width: 74px;
-  padding: 8px 8px;
-  border-radius: 12px;
-  background: rgba(38, 46, 58, 0.72);
-  backdrop-filter: blur(2px);
-  text-align: center;
-  z-index: 3;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
-}
-.ts-fuel-pct-big {
-  display: block;
-  color: #ffffff;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.3px;
-}
-.ts-fuel-liters-sub {
-  display: block;
-  color: #f1f5f9;
-  font-size: 11px;
-  font-weight: 600;
-  margin-top: 3px;
-  white-space: nowrap;
-}
-
-.ts-fuel-capacity-side {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.ts-fuel-cap-stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 11px;
-  color: #64748b;
-}
-.ts-fuel-cap-stat strong { font-size: 12px; }
-.ts-fuel-txt-good { color: #15803d; }
-.ts-fuel-txt-decreasing { color: #c2410c; }
-.ts-fuel-txt-critical { color: #b91c1c; }
-.ts-fuel-txt-unavailable { color: #64748b; }
-
-.ts-fuel-cap-actions {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-}
-.ts-fuel-cap-actions button {
-  flex: 1;
-  padding: 5px 8px;
-  font-size: 11px;
-}
-.ts-fuel-real-note {
-  margin-top: 6px;
-  font-size: 10px;
-  line-height: 1.35;
-  color: #64748b;
-}
-.ts-active-only-ribbon {
-  display: flex;
-  align-items: center;
-  padding: 6px 12px;
-}
-
-/* =====================================================================
-   COMPACT VEHICLE-LIST FUEL TANK ILLUSTRATION, BELLS & MAP TOOLTIPS
-   ===================================================================== */
-.ts-mini-fuel-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: 1;
-  min-width: 0;
-}
-.ts-mini-fuel-tank {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  margin-inline: 5px;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  line-height: 1;
-  flex-shrink: 0;
-  transition: transform 0.14s ease;
-}
-.ts-mini-fuel-tank:hover {
-  transform: scale(1.06);
-}
-.ts-mini-tank-svg {
-  display: block;
-  overflow: visible;
-  filter: drop-shadow(0 1px 1.5px rgba(15, 23, 42, 0.14));
-}
-.ts-mini-tank-liters {
-  font-size: 9.5px;
-  font-weight: 700;
-  color: #475569;
-  white-space: nowrap;
-}
-
-/* Instant Bilingual Hover Tooltips for Right-Side Map Toolbar */
-.ts-map-tip {
-  position: relative;
-}
-.ts-map-tip::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  top: 50%;
-  right: calc(100% + 10px);
-  transform: translateY(-50%) translateX(4px);
-  background: #14213d;
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.25;
-  padding: 5px 10px;
-  border-radius: 5px;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.14s ease, transform 0.14s ease;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
-  z-index: 2600;
-}
-.ts-map-tip:hover::after,
-.ts-map-tip:focus-visible::after {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(-50%) translateX(0);
-}
-.ts-web-main-frame.is-rtl .ts-map-tip::after {
-  right: auto;
-  left: calc(100% + 10px);
-  transform: translateY(-50%) translateX(-4px);
-}
-.ts-web-main-frame.is-rtl .ts-map-tip:hover::after,
-.ts-web-main-frame.is-rtl .ts-map-tip:focus-visible::after {
-  transform: translateY(-50%) translateX(0);
-}
-/* Toolbox popper sub-tooltips open cleanly below & inside the map (never behind main rail) */
-.ts-map-toolbox-anchor {
-  position: relative;
-  z-index: 30;
-}
-.ts-map-tip-bottom::after {
-  top: calc(100% + 8px);
-  right: 0;
-  left: auto;
-  transform: translateY(-3px);
-}
-.ts-map-tip-bottom:hover::after,
-.ts-map-tip-bottom:focus-visible::after {
-  transform: translateY(0);
-}
-.ts-web-main-frame.is-rtl .ts-map-tip-bottom::after {
-  top: calc(100% + 8px);
-  left: 0;
-  right: auto;
-  transform: translateY(-3px);
-}
-.ts-web-main-frame.is-rtl .ts-map-tip-bottom:hover::after,
-.ts-web-main-frame.is-rtl .ts-map-tip-bottom:focus-visible::after {
-  transform: translateY(0);
-}
-
-.ts-mini-fuel-bell {
-  color: #9ba5b7 !important;
-  transition: color 0.15s ease, transform 0.15s ease;
-}
-.ts-mini-fuel-bell:hover {
-  color: #475569 !important;
-}
-@keyframes foxBellShake {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  15% { transform: rotate(16deg) scale(1.12); }
-  30% { transform: rotate(-16deg) scale(1.12); }
-  45% { transform: rotate(12deg) scale(1.08); }
-  60% { transform: rotate(-12deg) scale(1.08); }
-  75% { transform: rotate(6deg) scale(1.04); }
-}
-.ts-mini-fuel-bell.refuel.is-ringing {
-  color: #16a34a !important;
-  animation: foxBellShake 1.1s ease-in-out infinite;
-}
-.ts-mini-fuel-bell.drop.is-ringing {
-  color: #dc2626 !important;
-  animation: foxBellShake 0.9s ease-in-out infinite;
-}
-
-/* Draggable Vertical Resize Handle for Account List */
-.ts-account-resizer {
-  flex: 0 0 7px;
-  width: 7px;
-  height: 100%;
-  cursor: col-resize;
-  position: relative;
-  z-index: 16;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  user-select: none;
-  touch-action: none;
-  transition: background 0.15s ease;
-}
-.ts-account-resizer:hover,
-.ts-account-resizer.is-dragging {
-  background: rgba(59, 122, 255, 0.14);
-}
-.ts-resizer-grip {
-  width: 2px;
-  height: 36px;
-  border-radius: 999px;
-  background: #cbd5e1;
-  transition: background 0.15s ease, width 0.15s ease, height 0.15s ease;
-}
-.ts-account-resizer:hover .ts-resizer-grip,
-.ts-account-resizer.is-dragging .ts-resizer-grip {
-  width: 3px;
-  height: 48px;
-  background: #3b7aff;
-}
-
-/* =====================================================================
-   UNIFIED ACCOUNT NAVIGATION, BREADCRUMB & SUBGROUP DEVICE LIST REDESIGN
-   ===================================================================== */
-.ts-account-col-header,
-.ts-breadcrumb-bar {
-  border-bottom: 1px solid #edf1f7;
-  margin-bottom: 10px;
-  background: #fbfcfe;
-  padding: 0 12px;
-  gap: 8px;
-}
-
-.ts-col-meta-pill {
-  flex-shrink: 0;
-  min-width: 24px;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: #eef2f9;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-.ts-col-meta-pill.is-primary {
-  background: #e6f0ff;
-  color: #1d4ed8;
-}
-
-/* Hierarchical Account Tree */
-.ts-account-tree-scroll {
-  padding: 2px 8px 14px;
-}
-.ts-tree-row {
-  height: 34px;
-  padding: 0 8px;
-  border-radius: 6px;
-  gap: 6px;
-  position: relative;
-  border-inline-start: 3px solid transparent;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-.ts-tree-parent {
-  font-weight: 700;
-  color: #1e293b;
-  background: #f8fafd;
-  margin-bottom: 4px;
-}
-.ts-tree-parent:hover {
-  background: #eef4ff;
-}
-.ts-tree-row.active {
-  background: #edf4ff;
-  color: #14213d;
-  font-weight: 700;
-  border-inline-start-color: #2563eb;
-}
-.ts-tree-children {
-  padding-inline-start: 14px;
-  margin-inline-start: 12px;
-  border-inline-start: 1.5px solid #e2e8f2;
-  padding-left: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ts-web-main-frame.is-rtl .ts-tree-children {
-  padding-left: 0;
-  padding-right: 0;
-  padding-inline-start: 14px;
-}
-.ts-acc-badge {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.ts-acc-badge .iconfont {
-  font-size: 14px;
-  line-height: 1;
-}
-.ts-acc-badge.gold {
-  background: rgba(245, 158, 11, 0.14);
-  color: #d97706;
-}
-.ts-acc-badge.blue {
-  background: rgba(14, 165, 233, 0.12);
-  color: #0284c7;
-}
-.ts-tree-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  text-align: start;
-}
-.ts-tree-count-pill {
-  flex-shrink: 0;
-  min-width: 24px;
-  height: 19px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
-  font-size: 11px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-.ts-tree-row.active .ts-tree-count-pill {
-  background: #2563eb;
-  color: #ffffff;
-}
-.ts-tree-count-pill.is-parent {
-  background: #e2e8f0;
-  color: #1e293b;
-}
-.ts-tree-parent.active .ts-tree-count-pill.is-parent {
-  background: #14213d;
-  color: #ffffff;
-}
-
-/* Breadcrumb Navigation Bar */
-.ts-breadcrumb-nav {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-}
-.ts-crumb-item {
-  border: 0;
-  background: transparent;
-  padding: 3px 6px;
-  border-radius: 5px;
-  font-size: 13px;
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-.ts-crumb-item.is-parent {
-  color: #2563eb;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.14s ease, color 0.14s ease;
-}
-.ts-crumb-item.is-parent:hover {
-  background: #e8f1ff;
-  color: #1d4ed8;
-}
-.ts-crumb-item.is-current {
-  color: #14213d;
-  font-weight: 700;
-  min-width: 0;
-}
-.ts-crumb-item.is-scope {
-  color: #64748b;
-  font-weight: 600;
-  font-size: 12px;
-  min-width: 0;
-}
-.ts-crumb-sep {
-  color: #94a3b8;
-  font-size: 14px;
-  font-weight: 700;
-  flex-shrink: 0;
-  line-height: 1;
-}
-
-/* Subgroup Accordion Headers (Sticky only when multiple subgroups are displayed) */
-.ts-group-block + .ts-group-block {
-  margin-top: 8px;
-}
-.ts-group-header {
-  height: 36px;
-  min-height: 36px;
-  padding: 0 8px;
-  background: #f1f5fb;
-  border: 1px solid #e4ebf5;
-  border-radius: 6px;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-.ts-group-header:hover {
-  background: #e8effa;
-  border-color: #d4e0f2;
-}
-.ts-group-header.is-sticky {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-}
-.ts-group-left {
-  min-width: 0;
-  flex: 1 1 auto;
-  overflow: hidden;
-}
-.ts-subgroup-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.ts-subgroup-dot.blue {
-  background: #0ea5e9;
-}
-.ts-subgroup-dot.gold {
-  background: #f59e0b;
-}
-.ts-group-title-txt {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #1e293b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ts-group-count-badge {
-  flex-shrink: 0;
-  min-width: 22px;
-  height: 18px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid #d9e2ef;
-  color: #334155;
-  font-size: 11px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.ts-focus-sub-btn {
-  font-size: 13px;
-  font-weight: 700;
-  color: #2563eb;
-}
-.ts-focus-sub-btn:hover {
-  background: #e0edff;
-  color: #1d4ed8;
-}
-
-/* Single-Panel 3-Level Drill-Down Styles */
-.ts-drill-panel {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-}
-.ts-drill-header {
-  height: 42px;
-  min-height: 42px;
-  padding: 0 10px;
-  gap: 6px;
-}
-.ts-drill-back-btn {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  border: 1px solid #dce4f2;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-.ts-drill-back-btn:hover {
-  background: #edf4ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
-}
-.ts-drill-stage {
-  flex: 1 1 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.ts-drill-scroll {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 2px 10px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-.ts-drill-card {
-  width: 100%;
-  border: 1px solid #e6ecf5;
-  border-inline-start: 3px solid transparent;
-  background: #ffffff;
-  border-radius: 7px;
-  padding: 9px 10px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  cursor: pointer;
-  text-align: start;
-  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-}
-.ts-drill-card:hover {
-  background: #f5f9ff;
-  border-color: #cbdcf5;
-  box-shadow: 0 1px 4px rgba(37, 99, 235, 0.06);
-}
-.ts-drill-card.active {
-  background: #edf4ff;
-  border-color: #bfd7fe;
-  border-inline-start-color: #2563eb;
-}
-.ts-drill-card.is-main-account {
-  padding: 12px 11px;
-  background: #fbfcfe;
-  border-color: #dce6f5;
-}
-.ts-drill-card.is-main-account:hover {
-  background: #f0f6ff;
-  border-color: #93c5fd;
-}
-.ts-drill-badge {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-}
-.ts-drill-badge .iconfont {
-  font-size: 16px;
-}
-.ts-drill-card-body {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.ts-drill-card-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #14213d;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ts-drill-card-sub {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #64748b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ts-drill-chevron {
-  color: #94a3b8;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  flex-shrink: 0;
-  transition: color 0.14s ease, transform 0.14s ease;
-}
-.ts-drill-card:hover .ts-drill-chevron {
-  color: #2563eb;
-  transform: translateX(2px);
-}
-.ts-web-main-frame.is-rtl .ts-drill-card:hover .ts-drill-chevron {
-  transform: translateX(-2px);
-}
-
-/* Refined Vehicle Row States */
-.ts-device-cont {
-  border-inline-start: 3px solid transparent;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-.ts-device-cont:hover {
-  background: #f7faff;
-}
-.ts-device-cont.active {
-  background: #edf4ff;
-  border-inline-start-color: #2563eb;
-}
-</style>
-
-<style>
-body.ts-col-resizing,
-body.ts-col-resizing * {
-  cursor: col-resize !important;
-  user-select: none !important;
-  -webkit-user-select: none !important;
 }
 </style>
