@@ -1,14 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
 import { useLanguage } from "@/components/LanguageProvider";
 import GlassStoreBadges from "@/components/ui/GlassStoreBadges";
 import { IconArrow, IconGlobe } from "@/components/ui/Icons";
 import { ROUTES } from "@/config/routes";
 import { siteConfig } from "@/config/site";
+import { getSafeRedirectPath, isEmbeddedInFrame, navigateWithFullReload } from "@/lib/security";
 import { useAuth } from "@/providers/AuthProvider";
 
 const BASE_PATH =
@@ -25,20 +26,34 @@ const LOGIN_MEDIA = {
   posterSrc: `${BASE_PATH}/assets/hero-video/hero-poster.webp`,
 } as const;
 
-export default function LoginPage() {
-  const router = useRouter();
-  const { t, lang, toggle } = useLanguage();
+function AuthenticatedRedirectGuard() {
+  const searchParams = useSearchParams();
   const { isAuthenticated } = useAuth();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      const target = getSafeRedirectPath(searchParams.get("next"), ROUTES.PORTAL);
+      navigateWithFullReload(target);
+    }
+  }, [isAuthenticated, searchParams]);
+
+  return null;
+}
+
+export default function LoginPage() {
+  const { t, lang, toggle } = useLanguage();
   const otherLang = lang === "en" ? "ar" : "en";
 
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [isFramed, setIsFramed] = useState(false);
 
-  // Redirect users who are already signed in straight to the Services Portal.
+  // Clickjacking defense for static deployments (e.g., GitHub Pages) where HTTP
+  // X-Frame-Options / frame-ancestors headers cannot be injected by the host.
   useEffect(() => {
-    if (isAuthenticated) {
-      router.replace(ROUTES.PORTAL);
+    if (isEmbeddedInFrame()) {
+      setIsFramed(true);
     }
-  }, [isAuthenticated, router]);
+  }, []);
 
   // Autoplay the background film. Browsers only allow autoplay for muted video, and
   // React doesn't always write the `muted` attribute into the HTML, so set it here
@@ -66,8 +81,6 @@ export default function LoginPage() {
     };
     document.addEventListener("visibilitychange", onVisible);
 
-    // Fallback for browsers that block autoplay (e.g. iPhone Low Power Mode):
-    // start on the first touch or click, e.g. when the user taps the email field.
     const onFirstInteraction = () => {
       tryPlay();
       window.removeEventListener("touchstart", onFirstInteraction);
@@ -87,6 +100,10 @@ export default function LoginPage() {
 
   return (
     <div className="relative isolate flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-navy-950 text-white">
+      <Suspense fallback={null}>
+        <AuthenticatedRedirectGuard />
+      </Suspense>
+
       {/* Background Media Layer: static poster always underneath for fast LCP & fallbacks */}
       <div className="pointer-events-none absolute inset-0 -z-20 overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -152,7 +169,31 @@ export default function LoginPage() {
       {/* Centered Login Card & App Store Badges */}
       <main className="relative z-10 flex flex-1 items-center justify-center px-5 py-8">
         <div className="flex w-full max-w-md flex-col items-center">
-          <LoginForm />
+          {isFramed ? (
+            <div
+              role="alert"
+              className="w-full rounded-panel border border-danger/50 bg-navy-950/90 p-8 text-center shadow-lift backdrop-blur-xl"
+            >
+              <h1 className="text-h4 font-bold text-white">{t.login.frameBlockedTitle}</h1>
+              <p className="mt-3 text-sm text-white/80">{t.login.frameBlockedDesc}</p>
+              <a
+                href={`${BASE_PATH}${ROUTES.LOGIN}`}
+                target="_top"
+                rel="noopener noreferrer"
+                className="btn-primary mt-6 inline-flex w-full justify-center"
+              >
+                {t.login.openDirectly}
+              </a>
+            </div>
+          ) : (
+            <Suspense
+              fallback={
+                <div className="h-[460px] w-full animate-pulse rounded-panel border border-white/[0.16] bg-navy-950/60 backdrop-blur-xl" />
+              }
+            >
+              <LoginForm />
+            </Suspense>
+          )}
           <GlassStoreBadges className="mt-6" />
         </div>
       </main>

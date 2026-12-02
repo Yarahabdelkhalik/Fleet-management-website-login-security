@@ -191,7 +191,8 @@ const en = {
   },
   solutions: {
     headline: "Everything Your Fleet Needs. Connected.",
-    intro: "Eight integrated solutions engineered to give your business end-to-end fleet visibility, safety, and cost control.",
+    highlight: "Connected",
+    intro: "Eight integrated solutions engineered to give your business end-to-end fleet visibility, safety, and cost control. Use them together or pick the ones you need, and we tailor each solution to how your fleet works.",
     groups: { visibility: "Visibility", health: "Vehicle health & cost", people: "People & compliance" },
     illustrative: "Representative imagery",
     items: [
@@ -595,7 +596,16 @@ const en = {
     submitting: "Logging in…",
     errorInvalid: "Invalid email or password",
     errorEmailRequired: "Enter a valid email address",
+    errorEmailTooLong: "Email address is too long",
     errorPasswordRequired: "Password is required",
+    errorPasswordTooLong: "Password exceeds the maximum allowed length",
+    errorGeneric: "Unable to sign in right now. Please try again.",
+    sessionExpired: "Your session expired due to inactivity. Please log in again.",
+    insecureConnection: "Insecure connection detected. Use HTTPS before entering your credentials.",
+    frameBlockedTitle: "Login blocked in embedded frame",
+    frameBlockedDesc:
+      "For your security, AWA Fleet Guards cannot be signed into from inside another website.",
+    openDirectly: "Open login page directly",
     videoLabel: "AWA Fleet Guards connected commercial fleet background video",
     testAccountsTitle: "Test Accounts",
     testAccountsHint: "Click an account to quick-fill credentials",
@@ -836,7 +846,8 @@ const ar: Dictionary = {
   },
   solutions: {
     headline: "كل ما يحتاجه أسطولك.. في منظومة واحدة متكاملة.",
-    intro: "ثمانية حلول ذكية مترابطة تمنح شركتك رؤية شاملة، وسلامة أعلى، وتحكمًا كاملًا في تكاليف التشغيل.",
+    highlight: "متكاملة",
+    intro: "ثمانية حلول ذكية مترابطة تمنح شركتك رؤية شاملة، وسلامة أعلى، وتحكمًا كاملًا في تكاليف التشغيل. استخدمها معًا أو اختر ما تحتاجه منها، ونخصص كل حل ليناسب طريقة عمل أسطولك.",
     groups: { visibility: "الرؤية والمتابعة", health: "حالة المركبات والتكاليف", people: "السائقون والالتزامات" },
     illustrative: "صور توضيحية",
     items: [
@@ -1237,7 +1248,16 @@ const ar: Dictionary = {
     submitting: "جارٍ تسجيل الدخول…",
     errorInvalid: "البريد الإلكتروني أو كلمة المرور غير صحيحة",
     errorEmailRequired: "أدخل بريدًا إلكترونيًا صالحًا",
+    errorEmailTooLong: "البريد الإلكتروني طويل جدًا",
     errorPasswordRequired: "كلمة المرور مطلوبة",
+    errorPasswordTooLong: "كلمة المرور تتجاوز الحد الأقصى المسموح به",
+    errorGeneric: "تعذّر تسجيل الدخول حاليًا. يرجى المحاولة مرة أخرى.",
+    sessionExpired: "انتهت جلستك بسبب عدم النشاط. يرجى تسجيل الدخول مرة أخرى.",
+    insecureConnection: "تم اكتشاف اتصال غير آمن. استخدم HTTPS قبل إدخال بياناتك.",
+    frameBlockedTitle: "تم حظر تسجيل الدخول داخل إطار مضمّن",
+    frameBlockedDesc:
+      "لحماية حسابك، لا يمكن تسجيل الدخول إلى AWA Fleet Guards من داخل موقع آخر.",
+    openDirectly: "فتح صفحة تسجيل الدخول مباشرة",
     videoLabel: "فيديو خلفية لأسطول AWA Fleet Guards المتصل",
     testAccountsTitle: "حسابات تجريبية",
     testAccountsHint: "اضغط على حساب لتعبئة البيانات تلقائيًا",

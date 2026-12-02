@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/components/LanguageProvider";
@@ -40,30 +40,68 @@ interface GpsWorkspaceFrameProps {
 
 export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameProps) {
   const router = useRouter();
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const langRef = useRef(lang);
+  langRef.current = lang;
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isFrameLoaded, setIsFrameLoaded] = useState(false);
-  const [frameSrc, setFrameSrc] = useState<string>(() => resolveGpsAppUrl());
+  const initialLangRef = useRef(lang);
+  const appendInitialLang = (baseUrl: string, targetLang: "en" | "ar"): string => {
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    return `${baseUrl}${sep}lang=${targetLang}`;
+  };
+  const [frameSrc, setFrameSrc] = useState<string>(() =>
+    appendInitialLang(resolveGpsAppUrl(), initialLangRef.current)
+  );
 
   const ServiceIcon = serviceIcons[service.icon];
 
+  const getExpectedFrameOrigin = (src: string): string => {
+    if (typeof window === "undefined") return "";
+    try {
+      return new URL(src, window.location.origin).origin;
+    } catch {
+      return window.location.origin;
+    }
+  };
+
+  const syncLanguageToFrame = (targetLang: "en" | "ar") => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    const targetOrigin = getExpectedFrameOrigin(frameSrc);
+    if (!targetOrigin) return;
+    win.postMessage({ type: "awa-language-sync", lang: targetLang }, targetOrigin);
+  };
+
   useEffect(() => {
-    setFrameSrc(resolveGpsAppUrl());
+    setFrameSrc(appendInitialLang(resolveGpsAppUrl(), langRef.current));
   }, []);
 
-  // Listen for "Exit System" messages posted from the embedded GPS app
+  // Push main website language to embedded GPS iframe before paint whenever language changes or frame loads
+  useLayoutEffect(() => {
+    if (!isFrameLoaded) return;
+    syncLanguageToFrame(lang);
+  }, [lang, isFrameLoaded, frameSrc]);
+
+  // Listen for "Exit System" and "Ready" handshake messages posted from the embedded GPS app with strict origin checks
   useEffect(() => {
+    const expectedOrigin = getExpectedFrameOrigin(frameSrc);
+
     const onMessage = (event: MessageEvent) => {
+      if (event.origin !== expectedOrigin) return;
       if (event.source !== iframeRef.current?.contentWindow) return;
-      if (event.data && typeof event.data === "object" && event.data.type === "awa-gps-exit") {
+      if (!event.data || typeof event.data !== "object") return;
+      if (event.data.type === "awa-gps-exit") {
         router.push(ROUTES.PORTAL);
+      } else if (event.data.type === "awa-gps-ready") {
+        syncLanguageToFrame(langRef.current);
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [router]);
+  }, [frameSrc, router]);
 
   // Allow pressing Escape to exit fullscreen mode
   useEffect(() => {
@@ -157,8 +195,13 @@ export default function GpsWorkspaceFrame({ service, title }: GpsWorkspaceFrameP
           ref={iframeRef}
           src={frameSrc}
           title={title}
-          onLoad={() => setIsFrameLoaded(true)}
+          onLoad={() => {
+            setIsFrameLoaded(true);
+            syncLanguageToFrame(langRef.current);
+          }}
           className="block h-full w-full border-0 bg-[#eff2f7]"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          referrerPolicy="same-origin"
           allow="geolocation; fullscreen"
         />
       </div>

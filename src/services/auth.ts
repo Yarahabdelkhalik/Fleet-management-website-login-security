@@ -15,15 +15,24 @@ export interface User {
   role: string;
 }
 
+export interface SessionBounds {
+  issuedAt: number;
+  lastActivityAt: number;
+  idleExpiresAt: number;
+  absoluteExpiresAt: number;
+}
+
 export interface AuthResult {
   success: boolean;
   user?: User;
   error?: string;
-  token?: string; // Reserved for future JWT handling
+  token?: string; // Reserved for future server-managed session/JWT handling
 }
 
 export interface AuthService {
   login(email: string, password: string): Promise<AuthResult>;
   logout(): Promise<void>;
   getCurrentUser(): Promise<User | null>;
+  touchSession?(): Promise<SessionBounds | null>;
+  getSessionBounds?(): Promise<SessionBounds | null>;
 }

@@ -5,72 +5,126 @@ import Link from "next/link";
 import { useLanguage } from "@/components/LanguageProvider";
 import Reveal from "@/components/ui/Reveal";
 import { IconArrow } from "@/components/ui/Icons";
+import ReportPreview from "@/components/ui/ReportPreview";
+import ReportOverlays from "@/components/ui/ReportOverlays";
+import HandUnderline from "@/components/ui/HandUnderline";
 
-/** Official brand color mapping for the 8 Service Cards */
-const cardColors: Record<string, string> = {
-  // Row 1: Core Telemetry & Operations
-  gps: "#14213D",             // Card 1: Midnight Navy
-  maintenance: "#283A88",     // Card 2: Royal Indigo
-  fuel: "#2A7EBD",            // Card 3: Corporate Blue
-  driver: "#329BCF",          // Card 4: Sky Blue
+const BASE_PATH =
+  process.env.NEXT_PUBLIC_BASE_PATH ||
+  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
 
-  // Row 2: Management, Specialized Monitoring & AI
-  documents: "#8493A5",       // Card 5: Slate Gray
-  cargo: "#48B0B8",           // Card 6: Deep Turquoise
-  "ai-assistant": "#65C2C8",  // Card 7: Turquoise
-  cameras: "#7FC4A5",         // Card 8: Mint Green
+/**
+ * Sample dashboard screenshots per service (AI mockups until the real dashboard is ready).
+ * Add a service id here once its image is in /public/assets/reports/<id>.webp.
+ */
+const REPORT_IMAGES: Record<string, string> = {
+  gps: `${BASE_PATH}/assets/reports/gps.webp`,
+  maintenance: `${BASE_PATH}/assets/reports/maintenance.webp`,
+  fuel: `${BASE_PATH}/assets/reports/fuel.webp`,
+  driver: `${BASE_PATH}/assets/reports/driver.webp`,
+  documents: `${BASE_PATH}/assets/reports/documents.webp`,
+  cargo: `${BASE_PATH}/assets/reports/cargo.webp`,
+  "ai-assistant": `${BASE_PATH}/assets/reports/ai-assistant.webp`,
+  cameras: `${BASE_PATH}/assets/reports/cameras.webp`,
 };
+
+/** Decorative outline squares around the report, like a product tour */
+function Decor() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+      <span className="absolute -top-6 end-[6%] h-14 w-14 rounded-md border-2 border-sky/30" />
+      <span className="absolute -bottom-8 start-[10%] h-10 w-10 rounded-md border-2 border-turquoise/40" />
+      <span className="absolute top-1/2 -start-8 h-6 w-6 rounded border-2 border-sky/25" />
+    </div>
+  );
+}
 
 export default function Solutions() {
   const { t, lang } = useLanguage();
+  const isAr = lang === "ar";
 
   return (
-    <section
-      id="solutions"
-      aria-label={t.solutions.headline}
-      className="section bg-offwhite border-b border-line"
-    >
+    <section id="solutions" aria-label={t.solutions.headline} className="section overflow-hidden bg-white border-b border-line">
       <div className="container">
         {/* Section Header */}
-        <Reveal className="max-w-3xl space-y-4">
-          <h2 className="text-h2 font-bold text-ink">{t.solutions.headline}</h2>
-          <p className="text-lead text-ink-muted max-w-prose">
-            {t.solutions.intro}
-          </p>
+        <Reveal className="mx-auto max-w-3xl space-y-4 text-center">
+          <h2 className="text-h2 font-bold text-ink [text-wrap:balance]">
+            {(() => {
+              const { headline, highlight } = t.solutions;
+              const i = highlight ? headline.indexOf(highlight) : -1;
+              if (i < 0) return headline;
+              return (
+                <>
+                  {headline.slice(0, i)}
+                  <HandUnderline>{highlight}</HandUnderline>
+                  {headline.slice(i + highlight.length)}
+                </>
+              );
+            })()}
+          </h2>
+          <p className="mx-auto max-w-prose text-lead text-ink-muted [text-wrap:pretty]">{t.solutions.intro}</p>
         </Reveal>
 
-        {/* Balanced 4x2 Desktop / 2-Column Tablet / 1-Column Mobile Grid */}
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {/* One row per service: copy on one side, its report on the other, alternating */}
+        <div className="mt-16 space-y-24 md:mt-20 md:space-y-32">
           {t.solutions.items.map((item, idx) => {
-            const bg = cardColors[item.id] ?? cardColors.gps;
+            const reportFirst = idx % 2 === 1; // even rows: copy then report; odd rows: report then copy
+            const img = REPORT_IMAGES[item.id];
 
             return (
-              <Reveal key={item.id} delay={idx * 75}>
-                <article
-                  style={{ backgroundColor: bg }}
-                  className="group flex h-full min-h-[300px] flex-col justify-between rounded-[24px] p-7 text-white shadow-panel transition duration-300 ease-out hover:-translate-y-2 hover:shadow-lift will-change-transform"
-                >
-                  <div className="space-y-3.5">
-                    <h3 className="text-xl font-bold leading-snug text-white">
-                      {item.title}
-                    </h3>
+              <article key={item.id} id={`solution-${item.id}`} className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+                {/* Copy */}
+                <Reveal className={`lg:col-span-5 ${reportFirst ? "lg:order-2" : ""}`}>
+                  <h3 className="text-3xl font-bold leading-tight text-ink [text-wrap:balance] sm:text-4xl">{item.title}</h3>
+                  <p className="mt-5 text-lg leading-relaxed text-ink-muted [text-wrap:pretty]">{item.description}</p>
 
-                    <p className="text-sm leading-relaxed text-white">
-                      {item.description}
-                    </p>
-                  </div>
+                  {item.points?.length > 0 && (
+                    <ul className="mt-6 space-y-2.5">
+                      {item.points.map((pt) => (
+                        <li key={pt} className="text-base text-ink">
+                          {pt}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
-                  <div className="pt-7">
-                    <Link
-                      href={`/services/${item.id}`}
-                      className="inline-flex items-center gap-2 rounded-full bg-white/20 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/30"
-                    >
-                      <span>{lang === "ar" ? "اقرأ المزيد" : "Read More"}</span>
-                      <IconArrow className="h-4 w-4 text-white transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-                    </Link>
+                  <Link
+                    href={`/services/${item.id}`}
+                    className="group mt-8 inline-flex items-center gap-2 text-base font-semibold text-ocean-strong transition-colors duration-300 hover:text-navy"
+                  >
+                    {isAr ? "اعرف المزيد" : "Learn more"}
+                    <IconArrow className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+                  </Link>
+                </Reveal>
+
+                {/* Report */}
+                <Reveal delay={120} className={`relative lg:col-span-7 ${reportFirst ? "lg:order-1" : ""}`}>
+                  <div className="relative mx-auto max-w-[720px] px-3 pb-8 pt-3 sm:px-6">
+                    <Decor />
+                    {img ? (
+                      <div className="relative">
+                        <div className="overflow-hidden rounded-2xl bg-white shadow-lift ring-1 ring-line">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={img}
+                            alt={isAr ? `عرض توضيحي لتقرير ${item.title} في لوحة تحكم AWA` : `Sample AWA dashboard report: ${item.title}`}
+                            width={1586}
+                            height={992}
+                            loading="lazy"
+                            decoding="async"
+                            className="block h-auto w-full"
+                          />
+                        </div>
+                        <ReportOverlays id={item.id} lang={lang} />
+                      </div>
+                    ) : (
+                      <div className="mx-auto max-w-[460px] rounded-3xl bg-gradient-to-br from-navy to-royal p-6 sm:p-8">
+                        <ReportPreview id={item.id} lang={lang} />
+                      </div>
+                    )}
                   </div>
-                </article>
-              </Reveal>
+                </Reveal>
+              </article>
             );
           })}
         </div>
