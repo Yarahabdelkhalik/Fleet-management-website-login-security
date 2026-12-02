@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import Navbar from "@/components/sections/Navbar";
 import Footer from "@/components/sections/Footer";
 import { IconArrow } from "@/components/ui/Icons";

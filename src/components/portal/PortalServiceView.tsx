@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import GpsWorkspaceFrame from "@/components/portal/GpsWorkspaceFrame";
 import { IconArrow } from "@/components/ui/Icons";
 import { ROUTES } from "@/config/routes";

@@ -1,13 +1,10 @@
 "use client";
 
 import React from "react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import Reveal from "@/components/ui/Reveal";
+import { assetUrl } from "@/lib/assets";
 import HandUnderline from "@/components/ui/HandUnderline";
-
-const BASE_PATH =
-  process.env.NEXT_PUBLIC_BASE_PATH ||
-  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
 
 export type ClientLogo = {
   id: string;
@@ -16,25 +13,25 @@ export type ClientLogo = {
 };
 
 const rowOneClients: ClientLogo[] = [
-  { id: "gobus", name: "Go Bus", src: `${BASE_PATH}/assets/clients/gobus.png` },
-  { id: "elsewedy", name: "Elsewedy Electric", src: `${BASE_PATH}/assets/clients/elsewedy-electric.png` },
-  { id: "arab-contractors", name: "The Arab Contractors", src: `${BASE_PATH}/assets/clients/arab-contractors.png` },
-  { id: "mobica", name: "Mobica", src: `${BASE_PATH}/assets/clients/mobica.png` },
-  { id: "morshedy", name: "Morshedy Group", src: `${BASE_PATH}/assets/clients/morshedy-group.png` },
-  { id: "cic", name: "Canadian International College", src: `${BASE_PATH}/assets/clients/cic.png` },
-  { id: "continental", name: "The Continental School of Cairo", src: `${BASE_PATH}/assets/clients/continental-school.png` },
-  { id: "suez-cement", name: "Suez Cement", src: `${BASE_PATH}/assets/clients/suez-cement.png` },
+  { id: "gobus", name: "Go Bus", src: assetUrl("/images/clients/gobus.png") },
+  { id: "elsewedy", name: "Elsewedy Electric", src: assetUrl("/images/clients/elsewedy-electric.png") },
+  { id: "arab-contractors", name: "The Arab Contractors", src: assetUrl("/images/clients/arab-contractors.png") },
+  { id: "mobica", name: "Mobica", src: assetUrl("/images/clients/mobica.png") },
+  { id: "morshedy", name: "Morshedy Group", src: assetUrl("/images/clients/morshedy-group.png") },
+  { id: "cic", name: "Canadian International College", src: assetUrl("/images/clients/cic.png") },
+  { id: "continental", name: "The Continental School of Cairo", src: assetUrl("/images/clients/continental-school.png") },
+  { id: "suez-cement", name: "Suez Cement", src: assetUrl("/images/clients/suez-cement.png") },
 ];
 
 const rowTwoClients: ClientLogo[] = [
-  { id: "elarosa", name: "El Arosa Tea", src: `${BASE_PATH}/assets/clients/elarosa-tea.png` },
-  { id: "fox", name: "Fox", src: `${BASE_PATH}/assets/clients/fox.png` },
-  { id: "el-masreen", name: "Kheir El Masreen", src: `${BASE_PATH}/assets/clients/el-masreen.png` },
-  { id: "el-raey", name: "El Raey Company", src: `${BASE_PATH}/assets/clients/el-raey.png` },
-  { id: "royal", name: "Royal", src: `${BASE_PATH}/assets/clients/royal.png` },
-  { id: "el-nile", name: "El Nile Cables", src: `${BASE_PATH}/assets/clients/el-nile-cables.png` },
-  { id: "ferchem", name: "Ferchem Misr", src: `${BASE_PATH}/assets/clients/ferchem-misr.png` },
-  { id: "rhodes", name: "Rhodes", src: `${BASE_PATH}/assets/clients/rhodes.png` },
+  { id: "elarosa", name: "El Arosa Tea", src: assetUrl("/images/clients/elarosa-tea.png") },
+  { id: "fox", name: "Fox", src: assetUrl("/images/clients/fox.png") },
+  { id: "el-masreen", name: "Kheir El Masreen", src: assetUrl("/images/clients/el-masreen.png") },
+  { id: "el-raey", name: "El Raey Company", src: assetUrl("/images/clients/el-raey.png") },
+  { id: "royal", name: "Royal", src: assetUrl("/images/clients/royal.png") },
+  { id: "el-nile", name: "El Nile Cables", src: assetUrl("/images/clients/el-nile-cables.png") },
+  { id: "ferchem", name: "Ferchem Misr", src: assetUrl("/images/clients/ferchem-misr.png") },
+  { id: "rhodes", name: "Rhodes", src: assetUrl("/images/clients/rhodes.png") },
 ];
 
 function MarqueeRow({

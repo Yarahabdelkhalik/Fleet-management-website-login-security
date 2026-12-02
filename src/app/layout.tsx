@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Rubik, Anton, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { LanguageProvider } from "@/components/LanguageProvider";
+import { assetUrl } from "@/lib/assets";
+import { LanguageProvider } from "@/providers/LanguageProvider";
 import { AuthProvider } from "@/providers/AuthProvider";
 import { SubscriptionProvider } from "@/providers/SubscriptionProvider";
 
@@ -25,10 +26,6 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   display: "swap",
 });
-
-const BASE_PATH =
-  process.env.NEXT_PUBLIC_BASE_PATH ||
-  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
 
 /**
  * Meta-compatible Content-Security-Policy fallback for static exports (e.g. GitHub Pages)
@@ -74,7 +71,7 @@ export const metadata: Metadata = {
     siteName: "AWA Fleet Guards",
     images: [
       {
-        url: `${BASE_PATH}/og-image.jpg`,
+        url: assetUrl("/og-image.jpg"),
         width: 1200,
         height: 630,
         alt: "AWA Fleet Guards truck connected to a live tracking network",
@@ -85,15 +82,15 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "AWA Fleet Guards — Integrated Fleet Management",
     description: "Connect your vehicles, drivers, and operations through one integrated fleet management ecosystem.",
-    images: [`${BASE_PATH}/og-image.jpg`],
+    images: [assetUrl("/og-image.jpg")],
   },
   icons: {
     icon: [
-      { url: `${BASE_PATH}/favicon.svg`, type: "image/svg+xml" },
-      { url: `${BASE_PATH}/logo-dark.svg`, type: "image/svg+xml" },
+      { url: assetUrl("/favicon.svg"), type: "image/svg+xml" },
+      { url: assetUrl("/images/brand/awa-logo-dark.svg"), type: "image/svg+xml" },
     ],
-    shortcut: `${BASE_PATH}/favicon.svg`,
-    apple: `${BASE_PATH}/favicon.svg`,
+    shortcut: assetUrl("/favicon.svg"),
+    apple: assetUrl("/favicon.svg"),
   },
 };
 
@@ -117,8 +114,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <meta name="referrer" content="strict-origin-when-cross-origin" />
 
         {/* Favicon & Web App Icons */}
-        <link rel="icon" type="image/svg+xml" href={`${BASE_PATH}/favicon.svg`} />
-        <link rel="alternate icon" href={`${BASE_PATH}/logo-dark.svg`} />
+        <link rel="icon" type="image/svg+xml" href={assetUrl("/favicon.svg")} />
+        <link rel="alternate icon" href={assetUrl("/images/brand/awa-logo-dark.svg")} />
 
         {/* Break network dependency chains: early DNS & TLS handshake preconnects */}
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
@@ -131,7 +128,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           rel="preload"
           as="image"
           type="image/webp"
-          href={`${BASE_PATH}/assets/hero-video/hero-poster.webp`}
+          href={assetUrl("/videos/hero-poster.webp")}
           fetchPriority="high"
         />
       </head>

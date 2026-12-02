@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import {
   serviceDetailedOverview,
   serviceReportScreens,
@@ -13,11 +13,8 @@ import Footer from "@/components/sections/Footer";
 import Reveal from "@/components/ui/Reveal";
 import HandUnderline from "@/components/ui/HandUnderline";
 import ServiceReportOverlays from "@/components/ui/ServiceReportOverlays";
+import { assetUrl } from "@/lib/assets";
 import { IconArrow, IconCheck } from "@/components/ui/Icons";
-
-const BASE_PATH =
-  process.env.NEXT_PUBLIC_BASE_PATH ||
-  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
 
 const detailColors: Record<string, string> = {
   // Row 1: Core Telemetry & Operations
@@ -185,7 +182,7 @@ export default function ServiceDetailView({ serviceId }: { serviceId: string }) 
               {reportScreens.map((screen, screenIdx) => {
                 const copy = screen[lang];
                 const reportFirst = screenIdx % 2 === 1;
-                const reportSrc = `${BASE_PATH}/assets/service-reports/${screen.fileKey}.webp`;
+                const reportSrc = assetUrl(`/images/service-reports/${screen.fileKey}.webp`);
 
                 return (
                   <article

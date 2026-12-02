@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import Navbar from "@/components/sections/Navbar";
 import HeroVideo from "@/components/sections/HeroVideo";
 import TrustedClients from "@/components/sections/TrustedClients";

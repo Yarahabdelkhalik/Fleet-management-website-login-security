@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { siteConfig, isDashboardConfigured, isPhoneConfigured, activeSocial, legalLinks } from "@/config/site";
 import Logo from "@/components/ui/Logo";
 import LoginLink from "@/components/ui/LoginLink";

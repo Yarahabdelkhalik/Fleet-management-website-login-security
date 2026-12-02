@@ -4,26 +4,23 @@ import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import LoginForm from "@/components/auth/LoginForm";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import GlassStoreBadges from "@/components/ui/GlassStoreBadges";
 import { IconArrow, IconGlobe } from "@/components/ui/Icons";
 import { ROUTES } from "@/config/routes";
 import { siteConfig } from "@/config/site";
+import { assetUrl, BASE_PATH } from "@/lib/assets";
 import { getSafeRedirectPath, isEmbeddedInFrame, navigateWithFullReload } from "@/lib/security";
 import { useAuth } from "@/providers/AuthProvider";
 
-const BASE_PATH =
-  process.env.NEXT_PUBLIC_BASE_PATH ||
-  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
-
 /**
- * Login background film. Files live in /public, so their URLs start at /assets (no "/public").
+ * Login background film. Deduplicated to share the canonical hero film in /public/videos.
  * Phones get the lighter 720p copy of the same film.
  */
 const LOGIN_MEDIA = {
-  desktopVideoSrc: `${BASE_PATH}/assets/login/login-bg2.mp4`,
-  mobileVideoSrc: `${BASE_PATH}/assets/hero-video/hero-video-mobile.mp4`,
-  posterSrc: `${BASE_PATH}/assets/hero-video/hero-poster.webp`,
+  desktopVideoSrc: assetUrl("/videos/hero-desktop.mp4"),
+  mobileVideoSrc: assetUrl("/videos/hero-mobile.mp4"),
+  posterSrc: assetUrl("/videos/hero-poster.webp"),
 } as const;
 
 function AuthenticatedRedirectGuard() {

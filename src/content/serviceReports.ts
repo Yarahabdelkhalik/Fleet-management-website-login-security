@@ -173,7 +173,7 @@ export const serviceDetailedOverview: Record<string, ServiceDetailedOverview> = 
 };
 
 export interface ServiceReportScreen {
-  /** Base filename inside `/public/assets/service report/` (without extension, e.g. "gps-1") */
+  /** Base filename inside `/public/images/service-reports/` (without extension, e.g. "gps-1") */
   fileKey: string;
   en: {
     title: string;
