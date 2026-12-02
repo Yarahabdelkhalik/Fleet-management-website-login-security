@@ -26,8 +26,47 @@ function hasActiveSessionCookie(request: NextRequest): boolean {
   return expiresAt > Date.now();
 }
 
+/**
+ * The GPS map's data calls (/api/tracksolid/*, /api/geocode/*) are forwarded to the GPS API server
+ * (GPS_API_URL, e.g. https://gps-api.awafleetguards.com) with its key (GPS_API_KEY) added here, on the
+ * server: the key never reaches the browser. Only signed-in users (the same session cookie the GPS page
+ * itself needs) are forwarded; the website's cookies are not passed on.
+ */
+const GPS_API_PREFIXES = ["/api/tracksolid/", "/api/geocode/"];
+
+function forwardGpsApi(request: NextRequest): NextResponse {
+  const json = (status: number, error: string) =>
+    NextResponse.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+
+  if (!hasActiveSessionCookie(request)) return json(401, "Unauthorized");
+  if (request.method !== "GET") return json(405, "Method not allowed");
+
+  const base = process.env.GPS_API_URL?.trim();
+  const key = process.env.GPS_API_KEY?.trim();
+  if (!base || !key) return json(503, "GPS service is not configured");
+
+  let target: URL;
+  try {
+    target = new URL(request.nextUrl.pathname + request.nextUrl.search, base);
+  } catch {
+    return json(503, "GPS service address is not valid");
+  }
+
+  const headers = new Headers();
+  headers.set("x-api-key", key);
+  headers.set("accept", "application/json");
+  const lang = request.headers.get("accept-language");
+  if (lang) headers.set("accept-language", lang);
+
+  return NextResponse.rewrite(target, { request: { headers } });
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (GPS_API_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return forwardGpsApi(request);
+  }
 
   const isPortalRoute = pathname === ROUTES.PORTAL || pathname.startsWith(`${ROUTES.PORTAL}/`);
   const isGpsAssetRoute = pathname === "/gps-app" || pathname.startsWith("/gps-app/");
@@ -76,5 +115,12 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/login", "/portal", "/portal/:path*", "/gps-app/:path*"],
+  matcher: [
+    "/login",
+    "/portal",
+    "/portal/:path*",
+    "/gps-app/:path*",
+    "/api/tracksolid/:path*",
+    "/api/geocode/:path*",
+  ],
 };
