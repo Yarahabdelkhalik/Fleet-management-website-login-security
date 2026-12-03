@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import Reveal from "@/components/ui/Reveal";
 
 export default function WhyAWAFleetGuards() {

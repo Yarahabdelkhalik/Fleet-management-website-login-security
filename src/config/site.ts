@@ -4,9 +4,9 @@
 export const siteConfig = {
   brandName: "AWA Fleet Guards",
 
-  /** Path to logo files in /public. */
-  logoWhiteSrc: "/logo-white.svg",
-  logoDarkSrc: "/logo-dark.svg",
+  /** Path to logo files in /public/images/brand. */
+  logoWhiteSrc: "/images/brand/awa-logo-light.svg",
+  logoDarkSrc: "/images/brand/awa-logo-dark.svg",
 
   /**
    * Client dashboard destination. The real dashboard is not live yet,

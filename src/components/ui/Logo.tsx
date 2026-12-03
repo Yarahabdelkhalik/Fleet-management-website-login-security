@@ -1,8 +1,6 @@
 import React from "react";
-
-const BASE_PATH =
-  process.env.NEXT_PUBLIC_BASE_PATH ||
-  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
+import { siteConfig } from "@/config/site";
+import { assetUrl } from "@/lib/assets";
 
 export interface LogoProps {
   tone?: "dark" | "light";
@@ -12,18 +10,17 @@ export interface LogoProps {
 
 /**
  * Context-aware brand logo for AWA Fleet Guards:
- * - On Dark Backgrounds (tone="light"): renders /logo-white.svg
- * - On Light Backgrounds (tone="dark"): renders /logo-dark.svg
+ * - On Dark Backgrounds (tone="light"): renders /images/brand/awa-logo-light.svg
+ * - On Light Backgrounds (tone="dark"): renders /images/brand/awa-logo-dark.svg
  */
 export default function Logo({
   tone = "dark",
   className = "h-[48px] sm:h-[52px] md:h-[56px] w-auto",
   height,
 }: LogoProps) {
-  const isWhite = tone === "light";
-  const logoSrc = isWhite
-    ? `${BASE_PATH}/logo-white.svg`
-    : `${BASE_PATH}/logo-dark.svg`;
+  const logoSrc = assetUrl(
+    tone === "light" ? siteConfig.logoWhiteSrc : siteConfig.logoDarkSrc
+  );
 
   return (
     // eslint-disable-next-line @next/next/no-img-element

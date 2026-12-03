@@ -2,7 +2,7 @@
 
 import React, { useId, useState } from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { IconCheck, IconLock, IconPlay, serviceIcons } from "@/components/ui/Icons";
 import type { ServiceDefinition } from "@/config/services";
 import type { Dictionary, Lang } from "@/content/dictionary";

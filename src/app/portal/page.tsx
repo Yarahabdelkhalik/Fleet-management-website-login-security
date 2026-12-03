@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import PortalHeader from "@/components/portal/PortalHeader";
 import PortalLoadingSkeleton from "@/components/portal/PortalLoadingSkeleton";
 import ServiceCard from "@/components/portal/ServiceCard";

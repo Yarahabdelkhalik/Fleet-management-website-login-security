@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { siteConfig } from "@/config/site";
 
 /** Pure white Apple mark for the enlarged glassmorphic App Store badge */

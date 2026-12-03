@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { images } from "@/content/images";
 import { siteConfig } from "@/config/site";
 import Navbar from "@/components/sections/Navbar";

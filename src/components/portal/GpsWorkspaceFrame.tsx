@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { IconArrow, serviceIcons } from "@/components/ui/Icons";
 import { ROUTES } from "@/config/routes";
 import type { ServiceDefinition } from "@/config/services";

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { animate, useInView, useReducedMotion } from "motion/react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import Reveal from "@/components/ui/Reveal";
 
 function DynamicCountUp({

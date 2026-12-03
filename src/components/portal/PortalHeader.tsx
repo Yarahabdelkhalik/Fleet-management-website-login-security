@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { IconLogout } from "@/components/ui/Icons";
 import { useAuth } from "@/providers/AuthProvider";
 

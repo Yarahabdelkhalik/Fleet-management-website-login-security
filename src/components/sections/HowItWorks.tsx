@@ -2,15 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import Logo from "@/components/ui/Logo";
+import { assetUrl } from "@/lib/assets";
 import { IconArrow } from "@/components/ui/Icons";
 
-const BASE_PATH =
-  process.env.NEXT_PUBLIC_BASE_PATH ||
-  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
-
-const TRUCK_IMG = `${BASE_PATH}/assets/how-it-works/truck-topdown.png`;
+const TRUCK_IMG = assetUrl("/images/how-it-works/truck-topdown.png");
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 

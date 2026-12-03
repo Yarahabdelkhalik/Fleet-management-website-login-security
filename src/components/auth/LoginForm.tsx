@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { IconEye, IconEyeOff } from "@/components/ui/Icons";
 import Logo from "@/components/ui/Logo";
 import { ROUTES } from "@/config/routes";

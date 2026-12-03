@@ -1,5 +1,5 @@
 {
-  "name": "moventra-cinematic-website",
+  "name": "awa-fleet-guards-website",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,6 +9,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "typecheck": "tsc --noEmit",
     "install:gps": "npm --prefix GPS install",
     "build:gps": "npm --prefix GPS run build",
     "dev:gps": "npm --prefix GPS run dev",

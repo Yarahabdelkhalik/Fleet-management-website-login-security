@@ -2,15 +2,16 @@
 
 import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import GlassStoreBadges from "@/components/ui/GlassStoreBadges";
+import { assetUrl } from "@/lib/assets";
 import { IconArrow } from "@/components/ui/Icons";
 
-const BASE_PATH =
-  process.env.NEXT_PUBLIC_BASE_PATH ||
-  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
-
-const V = `${BASE_PATH}/assets/hero-video`;
+const HERO_MEDIA = {
+  desktop: assetUrl("/videos/hero-desktop.mp4"),
+  mobile: assetUrl("/videos/hero-mobile.mp4"),
+  poster: assetUrl("/videos/hero-poster.webp"),
+} as const;
 
 export default function HeroVideo() {
   const { t } = useLanguage();
@@ -82,11 +83,11 @@ export default function HeroVideo() {
           loop
           playsInline
           preload="auto"
-          poster={`${V}/hero-poster.webp`}
+          poster={HERO_MEDIA.poster}
           aria-label={copy.videoLabel}
         >
-          <source src={`${V}/hero-video-mobile.mp4`} type="video/mp4" media="(max-width: 767px)" />
-          <source src={`${V}/hero-video-desktop.mp4`} type="video/mp4" />
+          <source src={HERO_MEDIA.mobile} type="video/mp4" media="(max-width: 767px)" />
+          <source src={HERO_MEDIA.desktop} type="video/mp4" />
         </video>
       </div>
 

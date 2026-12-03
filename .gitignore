@@ -1,5 +1,11 @@
 node_modules/
 .next/
+out/
+_archive/
+tsconfig.tsbuildinfo
+.env
+.env.local
+.env.*.local
 GPS/node_modules/
 GPS/server/node_modules/
 GPS/server/.env

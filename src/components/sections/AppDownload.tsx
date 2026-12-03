@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import { siteConfig } from "@/config/site";
 import Reveal from "@/components/ui/Reveal";
 import HandUnderline from "@/components/ui/HandUnderline";

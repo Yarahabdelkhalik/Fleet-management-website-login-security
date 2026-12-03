@@ -2,30 +2,27 @@
 
 import React from "react";
 import Link from "next/link";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage } from "@/providers/LanguageProvider";
 import Reveal from "@/components/ui/Reveal";
 import { IconArrow } from "@/components/ui/Icons";
 import ReportPreview from "@/components/ui/ReportPreview";
 import ReportOverlays from "@/components/ui/ReportOverlays";
+import { assetUrl } from "@/lib/assets";
 import HandUnderline from "@/components/ui/HandUnderline";
-
-const BASE_PATH =
-  process.env.NEXT_PUBLIC_BASE_PATH ||
-  (process.env.NEXT_PUBLIC_GITHUB_PAGES === "true" ? "/Fleet-management-website" : "");
 
 /**
  * Sample dashboard screenshots per service (AI mockups until the real dashboard is ready).
- * Add a service id here once its image is in /public/assets/reports/<id>.webp.
+ * Add a service id here once its image is in /public/images/reports/<id>.webp.
  */
 const REPORT_IMAGES: Record<string, string> = {
-  gps: `${BASE_PATH}/assets/reports/gps.webp`,
-  maintenance: `${BASE_PATH}/assets/reports/maintenance.webp`,
-  fuel: `${BASE_PATH}/assets/reports/fuel.webp`,
-  driver: `${BASE_PATH}/assets/reports/driver.webp`,
-  documents: `${BASE_PATH}/assets/reports/documents.webp`,
-  cargo: `${BASE_PATH}/assets/reports/cargo.webp`,
-  "ai-assistant": `${BASE_PATH}/assets/reports/ai-assistant.webp`,
-  cameras: `${BASE_PATH}/assets/reports/cameras.webp`,
+  gps: assetUrl("/images/reports/gps.webp"),
+  maintenance: assetUrl("/images/reports/maintenance.webp"),
+  fuel: assetUrl("/images/reports/fuel.webp"),
+  driver: assetUrl("/images/reports/driver.webp"),
+  documents: assetUrl("/images/reports/documents.webp"),
+  cargo: assetUrl("/images/reports/cargo.webp"),
+  "ai-assistant": assetUrl("/images/reports/ai-assistant.webp"),
+  cameras: assetUrl("/images/reports/cameras.webp"),
 };
 
 /** Decorative outline squares around the report, like a product tour */
